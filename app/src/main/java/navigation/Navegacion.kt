@@ -19,9 +19,10 @@ import com.example.staffnest.screens.presidencia
 import com.example.staffnest.screens.responsable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
-fun navegacion() {
+fun Navegacion() {
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
     val contexto = LocalContext.current
@@ -30,7 +31,7 @@ fun navegacion() {
     LaunchedEffect(usuario) {
         if (usuario != null) {
             while (SesionActual.obtenerToken() != null) {
-                delay(1000)
+                delay(1.seconds)
             }
         }
     }
@@ -38,7 +39,6 @@ fun navegacion() {
     val cerrar: () -> Unit = {
         scope.launch {
             val revocada = cerrarSesionActual()
-            cerrarsesion(nav)
 
             if (!revocada) {
                 Toast.makeText(
@@ -75,25 +75,25 @@ fun navegacion() {
         }
 
         composable(Ruta.Presidencia.ruta) {
-            validarSesion(nav, "presidente") {
+            ValidarSesion(nav, "presidente") {
                 presidencia(cerrarsesion = cerrar)
             }
         }
 
         composable(Ruta.Responsable.ruta) {
-            validarSesion(nav, "responsable") {
+            ValidarSesion(nav, "responsable") {
                 responsable(cerrarsesion = cerrar)
             }
         }
 
         composable(Ruta.Asistente.ruta) {
-            validarSesion(nav, "asistente") {
+            ValidarSesion(nav, "asistente") {
                 asistente(cerrarsesion = cerrar)
             }
         }
 
         composable(Ruta.Empleado.ruta) {
-            validarSesion(nav, "empleado") {
+            ValidarSesion(nav, "empleado") {
                 empleado(cerrarsesion = cerrar)
             }
         }
@@ -101,7 +101,7 @@ fun navegacion() {
 }
 
 @Composable
-fun validarSesion(
+fun ValidarSesion(
     nav: NavHostController,
     rol: String,
     contenido: @Composable () -> Unit
