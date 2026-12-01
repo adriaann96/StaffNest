@@ -22,10 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.staffnest.model.Permiso
+import com.example.staffnest.network.SesionActual
 import com.example.staffnest.model.listaEstanciasPresidencia
 
 @Composable
-fun inicioasistente(
+fun InicioAsistente(
+    permisos: List<Permiso>,
     verSalas: Boolean,
     gestionarPersonal: Boolean,
     gestionarHorarios: Boolean,
@@ -80,7 +83,9 @@ fun inicioasistente(
         )
 
         Text(
-            text = "Perfil de asistente",
+            text = SesionActual.usuario?.let {
+                "${it.nombre} ${it.apellido} - Asistente"
+            } ?: "Perfil de asistente",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -264,30 +269,16 @@ fun inicioasistente(
                 modifier = Modifier.padding(18.dp)
             ) {
 
-                permisosasistente(
-                    texto = "Consultar salas",
-                    autorizado = verSalas
-                )
-
-                permisosasistente(
-                    texto = "Gestionar personal",
-                    autorizado = gestionarPersonal
-                )
-
-                permisosasistente(
-                    texto = "Gestionar horarios",
-                    autorizado = gestionarHorarios
-                )
-
-                permisosasistente(
-                    texto = "Gestionar incidencias",
-                    autorizado = gestionarIncidencias
-                )
-
-                permisosasistente(
-                    texto = "Registrar asistencia",
-                    autorizado = puedeRegistrarAsistencia
-                )
+                if (permisos.isEmpty()) {
+                    Text("No tienes permisos asignados.")
+                } else {
+                    permisos.forEach { permiso ->
+                        PermisosAsistente(
+                            texto = permiso.descripcion,
+                            autorizado = true
+                        )
+                    }
+                }
 
                 Spacer(
                     modifier = Modifier.height(10.dp)
@@ -308,7 +299,7 @@ fun inicioasistente(
 }
 
 @Composable
-fun permisosasistente(
+fun PermisosAsistente(
     texto: String,
     autorizado: Boolean
 ) {

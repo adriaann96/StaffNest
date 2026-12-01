@@ -18,24 +18,93 @@ import com.example.staffnest.components.barrasuperior
 import com.example.staffnest.components.botonmenu
 import com.example.staffnest.model.listaEstanciasPresidencia
 import com.example.staffnest.navigation.RutaAsistente
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import com.example.staffnest.model.Permiso
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.peticion
 
 @Composable
-fun asistente(
+fun Asistente(
     cerrarsesion: () -> Unit
 ) {
+    val usuario = SesionActual.usuario ?: return
+
+    var permisos by remember(usuario.id) {
+        mutableStateOf<List<Permiso>?>(null)
+    }
+    var mensaje by remember { mutableStateOf("") }
+    var intento by remember { mutableStateOf(0) }
+
+    LaunchedEffect(usuario.id, intento) {
+        permisos = null
+        mensaje = ""
+
+        val resultado = peticion { token ->
+            RetrofitClient.api.obtenerPermisos(token, usuario.id)
+        }
+
+        if (resultado.exito && resultado.datos != null) {
+            permisos = resultado.datos
+        } else {
+            mensaje = resultado.mensaje.ifBlank {
+                "No fue posible consultar los permisos"
+            }
+        }
+    }
+
+    val permisosActuales = permisos
+
+    if (permisosActuales == null) {
+        Scaffold(
+            topBar = {
+                barrasuperior(cerrarsesion = cerrarsesion)
+            }
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (mensaje.isBlank()) {
+                    CircularProgressIndicator()
+                    Text("Consultando permisos...")
+                } else {
+                    Text(mensaje)
+                    Button(onClick = { intento++ }) {
+                        Text("Reintentar")
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val nav = rememberNavController()
 
     val entrada by nav.currentBackStackEntryAsState()
 
     val actual = entrada?.destination?.route
 
-    // Permisos hardcodeados
-    // Cambiar dinámicamente con el responsable en el próximo avance
-    val verSalas = true
-    val gestionarPersonal = true
-    val gestionarHorarios = true
-    val gestionarIncidencias = true
-    val registrarAsistencia = true
+    val claves = permisosActuales.map { it.clave }.toSet()
+
+    val verSalas = "sala.ver" in claves
+    val gestionarPersonal = "personal.ver" in claves
+    val gestionarHorarios = "turno_template.ver" in claves
+    val gestionarIncidencias = "incidente.ver" in claves
+    val registrarAsistencia = "asistencia.ver" in claves &&
+            "asistencia.registrar" in claves
 
     Scaffold(
         topBar = {
@@ -116,7 +185,8 @@ fun asistente(
             composable(
                 RutaAsistente.Inicio.ruta
             ) {
-                inicioasistente(
+                InicioAsistente(
+                    permisos = permisosActuales,
                     verSalas = verSalas,
                     gestionarPersonal = gestionarPersonal,
                     gestionarHorarios = gestionarHorarios,

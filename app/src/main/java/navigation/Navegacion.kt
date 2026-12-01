@@ -12,7 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.staffnest.model.Perfil
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
-import com.example.staffnest.screens.asistente
+import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.empleado
 import com.example.staffnest.screens.login
 import com.example.staffnest.screens.presidencia
@@ -88,7 +88,7 @@ fun Navegacion() {
 
         composable(Ruta.Asistente.ruta) {
             ValidarSesion(nav, "asistente") {
-                asistente(cerrarsesion = cerrar)
+                Asistente(cerrarsesion = cerrar)
             }
         }
 
