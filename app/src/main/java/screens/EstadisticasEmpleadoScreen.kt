@@ -1,263 +1,185 @@
 package com.example.staffnest.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.fechaActual
+import com.example.staffnest.network.fechaLocal
+import com.example.staffnest.network.minutosTrabajados
+import com.example.staffnest.network.rememberDatosAsistencias
+import com.example.staffnest.network.salidaTemprana
+import java.time.Instant
 
 @Composable
-fun estadisticasempleado(
+fun EstadisticasEmpleado(
     verHistorial: () -> Unit
 ) {
+    val usuario = SesionActual.usuario ?: return
+    val datos = rememberDatosAsistencias(usuario.id)
 
-    var periodo by remember {
+    var periodo by rememberSaveable {
         mutableStateOf("Últimos 30 días")
     }
-
-    var menuPeriodo by remember {
-        mutableStateOf(false)
-    }
-
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-
         Text(
-            text = "Mis Estadísticas",
+            "Mis estadísticas",
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            fontWeight = FontWeight.Bold
         )
 
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
+        SelectorPersonal(
+            titulo = periodo,
+            opciones = listOf(
+                "Hoy",
+                "Últimos 15 días",
+                "Últimos 30 días"
+            ),
+            seleccionar = { periodo = it }
         )
 
+        ContenidoAsistencias(datos) { asistencias ->
+            val hoy = fechaActual()
 
-        Box(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-
-            Button(
-                onClick = {
-                    menuPeriodo = true
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.primary.copy(
-                                alpha = 0.10f
-                            )
-                    )
-            ) {
-
-                Text(
-                    text = "$periodo ▼",
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
+            val desde = when (periodo) {
+                "Hoy" -> hoy
+                "Últimos 15 días" -> hoy.minusDays(14)
+                else -> hoy.minusDays(29)
             }
 
-
-            DropdownMenu(
-                expanded = menuPeriodo,
-                onDismissRequest = {
-                    menuPeriodo = false
-                }
-            ) {
-
-                DropdownMenuItem(
-                    text = {
-                        Text("Hoy")
-                    },
-                    onClick = {
-                        periodo = "Hoy"
-                        menuPeriodo = false
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = {
-                        Text("Últimos 15 días")
-                    },
-                    onClick = {
-                        periodo = "Últimos 15 días"
-                        menuPeriodo = false
-                    }
-                )
-
-                DropdownMenuItem(
-                    text = {
-                        Text("Últimos 30 días")
-                    },
-                    onClick = {
-                        periodo = "Últimos 30 días"
-                        menuPeriodo = false
-                    }
-                )
+            val registros = asistencias.filter {
+                fechaLocal(it.inicioProgramado) in desde..hoy
             }
-        }
 
+            val presentes = registros.count {
+                it.entrada != null
+            }
 
-        Spacer(
-            modifier = Modifier.height(25.dp)
-        )
+            val sinRegistro = registros.count {
+                it.entrada == null &&
+                        Instant.parse(it.finProgramado)
+                            .isBefore(Instant.now())
+            }
 
+            val retrasos = registros.count {
+                it.estatusEntrada == "entrada_tardia"
+            }
 
-        Text(
-            text = "Resumen de Asistencias",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
-        )
+            val salidasTempranas = registros.count {
+                salidaTemprana(it)
+            }
 
-
-        Spacer(
-            modifier = Modifier.height(15.dp)
-        )
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement =
-                Arrangement.spacedBy(12.dp)
-        ) {
-
-            tarjetaestadisticaempleado(
-                titulo = "Asistencias",
-                numero = "15",
-                modifier = Modifier.weight(1f)
-            )
-
-            tarjetaestadisticaempleado(
-                titulo = "Inasistencias",
-                numero = "1",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement =
-                Arrangement.spacedBy(12.dp)
-        ) {
-
-            tarjetaestadisticaempleado(
-                titulo = "Salida temprana",
-                numero = "2",
-                modifier = Modifier.weight(1f)
-            )
-
-            tarjetaestadisticaempleado(
-                titulo = "Retrasos",
-                numero = "3",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(25.dp)
-        )
-
-
-        Button(
-            onClick = {
-                verHistorial()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
+            val minutos = registros.sumOf {
+                minutosTrabajados(it)
+            }
 
             Text(
-                text = "Ver registro detallado"
+                "Resumen de asistencias",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TarjetaEstadisticaEmpleado(
+                    "Asistencias",
+                    presentes.toString(),
+                    Modifier.weight(1f)
+                )
+
+                TarjetaEstadisticaEmpleado(
+                    "Turnos sin entrada",
+                    sinRegistro.toString(),
+                    Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TarjetaEstadisticaEmpleado(
+                    "Salida temprana",
+                    salidasTempranas.toString(),
+                    Modifier.weight(1f)
+                )
+
+                TarjetaEstadisticaEmpleado(
+                    "Retrasos",
+                    retrasos.toString(),
+                    Modifier.weight(1f)
+                )
+            }
+
+            TarjetaEstadisticaEmpleado(
+                "Horas trabajadas",
+                "${minutos / 60} h ${minutos % 60} min",
+                Modifier.fillMaxWidth()
+            )
+        }
+
+        Button(
+            onClick = verHistorial,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ver registro detallado")
         }
     }
 }
 
-
 @Composable
-fun tarjetaestadisticaempleado(
+fun TarjetaEstadisticaEmpleado(
     titulo: String,
     numero: String,
     modifier: Modifier = Modifier
 ) {
-
     Card(
         modifier = modifier,
-        shape =
-            RoundedCornerShape(20.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.10f
             )
+        )
     ) {
-
         Column(
-            modifier =
-                Modifier.padding(18.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text(titulo, fontSize = 14.sp)
 
             Text(
-                text = titulo,
-                fontSize = 14.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-
-            Text(
-                text = numero,
-                fontSize = 30.sp,
+                numero,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
-                color =
-                    MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

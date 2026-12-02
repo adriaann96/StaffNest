@@ -1,246 +1,116 @@
 package com.example.staffnest.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-data class RegistroAsistenciaEmpleado(
-    val fecha: String,
-    val entrada: String,
-    val salida: String,
-    val estadoEntrada: String,
-    val horasTrabajadas: String,
-    val salidaTemprana: Boolean
-)
-
-
-val registrosEmpleado = listOf(
-
-    RegistroAsistenciaEmpleado(
-        fecha = "Lun. 23 nov.",
-        entrada = "08:57",
-        salida = "16:02",
-        estadoEntrada = "A tiempo",
-        horasTrabajadas = "7 h 05 min",
-        salidaTemprana = false
-    ),
-
-    RegistroAsistenciaEmpleado(
-        fecha = "Vie. 20 nov.",
-        entrada = "09:08",
-        salida = "16:00",
-        estadoEntrada = "Entrada tardía",
-        horasTrabajadas = "6 h 52 min",
-        salidaTemprana = false
-    ),
-
-    RegistroAsistenciaEmpleado(
-        fecha = "Jue. 19 nov.",
-        entrada = "08:55",
-        salida = "15:30",
-        estadoEntrada = "A tiempo",
-        horasTrabajadas = "6 h 35 min",
-        salidaTemprana = true
-    ),
-
-    RegistroAsistenciaEmpleado(
-        fecha = "Mié. 18 nov.",
-        entrada = "08:59",
-        salida = "16:05",
-        estadoEntrada = "A tiempo",
-        horasTrabajadas = "7 h 06 min",
-        salidaTemprana = false
-    )
-)
-
+import com.example.staffnest.model.AsistenciaApi
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.estadoEntrada
+import com.example.staffnest.network.formatearFechaHora
+import com.example.staffnest.network.minutosTrabajados
+import com.example.staffnest.network.rememberDatosAsistencias
+import com.example.staffnest.network.salidaTemprana
+import java.time.Instant
 
 @Composable
-fun historialasistenciaempleado(
+fun HistorialAsistenciaEmpleado(
     regresar: () -> Unit
 ) {
+    val usuario = SesionActual.usuario ?: return
+    val datos = rememberDatosAsistencias(usuario.id)
 
-    LazyColumn(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        TextButton(onClick = regresar) {
+            Text("Regresar")
+        }
 
-        item {
+        Text(
+            "Historial de asistencia",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
 
-            Row(
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
+        ContenidoAsistencias(datos) { asistencias ->
+            val historial = asistencias.filter {
+                it.entrada != null ||
+                        !Instant.parse(it.inicioProgramado).isAfter(Instant.now())
+            }.sortedByDescending { it.inicioProgramado }
 
-                Text(
-                    text = "←",
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .clickable {
-                            regresar()
-                        }
-                        .padding(8.dp)
-                )
-
-
-                Text(
-                    text = "Historial de Asistencia",
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
+            if (historial.isEmpty()) {
+                Text("No hay registros de asistencia.")
             }
 
-
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
-        }
-
-
-        items(
-            registrosEmpleado
-        ) { registro ->
-
-            tarjetaRegistroEmpleado(
-                registro = registro
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-        }
-
-
-        item {
-
-            Spacer(
-                modifier = Modifier.height(60.dp)
-            )
+            historial.forEach { asistencia ->
+                TarjetaRegistroEmpleado(asistencia)
+            }
         }
     }
 }
 
-
 @Composable
-fun tarjetaRegistroEmpleado(
-    registro: RegistroAsistenciaEmpleado
-) {
+fun TarjetaRegistroEmpleado(asistencia: AsistenciaApi) {
+    val minutos = minutosTrabajados(asistencia)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(20.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.10f
             )
+        )
     ) {
-
         Column(
-            modifier =
-                Modifier.padding(18.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Text(
+                asistencia.nombreTurno,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Text("Turno: ${formatearFechaHora(asistencia.inicioProgramado)}")
+            Text("Entrada: ${formatearFechaHora(asistencia.entrada)}")
+            Text("Salida: ${formatearFechaHora(asistencia.salida)}")
 
-                Text(
-                    text = registro.fecha,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-
-
-                Text(
-                    text = registro.horasTrabajadas,
-                    fontWeight = FontWeight.Bold,
-                    color =
+            Text(
+                estadoEntrada(asistencia),
+                color = if (asistencia.estatusEntrada == "entrada_tardia")
+                    MaterialTheme.colorScheme.error else
                         MaterialTheme.colorScheme.primary
-                )
-            }
-
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
             )
 
+            if (asistencia.entrada != null && asistencia.salida != null) {
+                Text("Horas trabajadas: ${minutos / 60} h ${minutos % 60} min")
 
-            Text(
-                text =
-                    "Entrada: ${registro.entrada}",
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Text(
-                text =
-                    "Estado: ${registro.estadoEntrada}",
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(6.dp)
-            )
-
-
-            Text(
-                text =
-                    "Salida: ${registro.salida}",
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            if (registro.salidaTemprana) {
-
-                Spacer(
-                    modifier = Modifier.height(6.dp)
-                )
-
-                Text(
-                    text = "Salida temprana",
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
+                if (salidaTemprana(asistencia)) {
+                    Text(
+                        "Salida temprana",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            } else if (asistencia.entrada != null) {
+                Text("Salida pendiente")
             }
         }
     }

@@ -148,13 +148,13 @@ fun Empleado(
             composable(
                 RutaEmpleado.Horario.ruta
             ) {
-                horarioempleado()
+                HorarioEmpleado()
             }
 
             composable(
                 RutaEmpleado.Estadisticas.ruta
             ) {
-                estadisticasempleado(
+                EstadisticasEmpleado(
                     verHistorial = {
                         nav.navigate(
                             RutaEmpleado.Historial.ruta
@@ -165,7 +165,7 @@ fun Empleado(
             composable(
                 RutaEmpleado.Historial.ruta
             ) {
-                historialasistenciaempleado(
+                HistorialAsistenciaEmpleado(
                     regresar = {
                         nav.popBackStack()
                     }

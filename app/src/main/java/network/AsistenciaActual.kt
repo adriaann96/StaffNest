@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.staffnest.model.AsistenciaApi
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -90,4 +92,42 @@ fun formatearFechaHora(fecha: String?): String {
             .atZone(ZoneId.of("America/Monterrey"))
             .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
     }.getOrDefault("-")
+}
+
+fun fechaLocal(fecha: String): LocalDate {
+    return Instant.parse(fecha)
+        .atZone(ZoneId.of("America/Monterrey"))
+        .toLocalDate()
+}
+
+fun fechaActual(): LocalDate {
+    return LocalDate.now(ZoneId.of("America/Monterrey"))
+}
+
+fun minutosTrabajados(asistencia: AsistenciaApi): Long {
+    val entrada = asistencia.entrada ?: return 0
+    val salida = asistencia.salida ?: return 0
+
+    return Duration.between(
+        Instant.parse(entrada),
+        Instant.parse(salida)
+    ).toMinutes().coerceAtLeast(0)
+}
+
+fun salidaTemprana(asistencia: AsistenciaApi): Boolean {
+    val salida = asistencia.salida ?: return false
+
+    return Instant.parse(salida).isBefore(
+        Instant.parse(asistencia.finProgramado)
+            .minusSeconds(asistencia.toleranciaFin * 60L)
+    )
+}
+
+fun estadoEntrada(asistencia: AsistenciaApi): String {
+    return when (asistencia.estatusEntrada) {
+        "entrada_temprana" -> "Entrada temprana"
+        "a_tiempo" -> "A tiempo"
+        "entrada_tardia" -> "Entrada tardía"
+        else -> "Sin entrada registrada"
+    }
 }
