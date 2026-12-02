@@ -286,7 +286,7 @@ fun Presidencia(
                 RutaPresidencia.Estadisticas.ruta
             ) {
 
-                estadisticaspresidencia()
+                EstadisticasPresidencia()
             }
 
 
@@ -302,7 +302,7 @@ fun Presidencia(
                 RutaPresidencia.Personal.ruta
             ) {
 
-                personalpresidencia()
+                PersonalPresidencia()
             }
         }
     }

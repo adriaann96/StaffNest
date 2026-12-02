@@ -34,719 +34,230 @@ import androidx.compose.ui.unit.sp
 import com.example.staffnest.model.listaEstanciasPresidencia
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.consultarPaginas
+import com.example.staffnest.network.fechaActual
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberConsulta
+import java.util.Locale
 
 @Composable
-fun estadisticaspresidencia() {
-
-    var seccion by remember {
-        mutableStateOf("personal")
-    }
-
-
+fun EstadisticasPresidencia() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .verticalScroll(
-                rememberScrollState()
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
-
         Text(
-            text = "Estadísticas Generales",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            text = "Estadísticas de asistencia",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
         )
 
+        FiltrosPresidencia { desde, hasta, estanciaId ->
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement =
-                Arrangement.spacedBy(8.dp)
-        ) {
-
-
-            botontipoestadistica(
-                texto = "Personal",
-                activo = seccion == "personal",
-                modifier = Modifier.weight(1f)
-            ) {
-
-                seccion = "personal"
-            }
-
-
-            botontipoestadistica(
-                texto = "Asistencias",
-                activo = seccion == "asistencias",
-                modifier = Modifier.weight(1f)
-            ) {
-
-                seccion = "asistencias"
-            }
-
-
-            botontipoestadistica(
-                texto = "Incidencias",
-                activo = seccion == "incidencias",
-                modifier = Modifier.weight(1f)
-            ) {
-
-                seccion = "incidencias"
-            }
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-
-            shape = RoundedCornerShape(15.dp),
-
-            colors = CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
-            )
-        ) {
-
-            var periodo by remember {
-                mutableStateOf("Últimos 30 días")
-            }
-
-            var menuPeriodo by remember {
-                mutableStateOf(false)
-            }
-
-            Box(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Button(
-                    onClick = {
-                        menuPeriodo = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.primary.copy(
-                                alpha = 0.10f
-                            )
-                    )
-                ) {
-
-                    Text(
-                        text = "$periodo ▼",
-                        color =
-                            MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuPeriodo,
-                    onDismissRequest = {
-                        menuPeriodo = false
-                    }
-                ) {
-
-                    DropdownMenuItem(
-                        text = {
-                            Text("Hoy")
-                        },
-                        onClick = {
-                            periodo = "Hoy"
-                            menuPeriodo = false
-                        }
-                    )
-
-                    DropdownMenuItem(
-                        text = {
-                            Text("Últimos 15 días")
-                        },
-                        onClick = {
-                            periodo = "Últimos 15 días"
-                            menuPeriodo = false
-                        }
-                    )
-
-                    DropdownMenuItem(
-                        text = {
-                            Text("Últimos 30 días")
-                        },
-                        onClick = {
-                            periodo = "Últimos 30 días"
-                            menuPeriodo = false
-                        }
+            val consulta = rememberConsulta {
+                peticion { token ->
+                    RetrofitClient.api.obtenerEstadisticasAsistencia(
+                        token, desde, hasta, estanciaId
                     )
                 }
             }
-        }
 
+            ContenidoConsulta(consulta) { datos ->
+                val totales = datos.totales
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Tasa de asistencia",
+                        formatearPorcentaje(totales.tasaAsistencia),
+                        Modifier.weight(1f)
+                    )
 
+                    TarjetaEstadisticaPresidencia(
+                        "Tasa de ausentismo",
+                        formatearPorcentaje(totales.tasaAusentismo),
+                        Modifier.weight(1f)
+                    )
+                }
 
-        when (seccion) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Asistencias",
+                        totales.asistidos.toString(),
+                        Modifier.weight(1f)
+                    )
 
-            "personal" -> {
-                estadisticaspersonal()
-            }
+                    TarjetaEstadisticaPresidencia(
+                        "Ausencias",
+                        totales.ausentes.toString(),
+                        Modifier.weight(1f)
+                    )
+                }
 
-            "asistencias" -> {
-                estadisticasasistencias()
-            }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Retrasos justificados",
+                        totales.retrasosJustificados.toString(),
+                        Modifier.weight(1f)
+                    )
 
-            "incidencias" -> {
-                estadisticasincidencias()
-            }
-        }
+                    TarjetaEstadisticaPresidencia(
+                        "Retrasos sin justificar",
+                        totales.retrasosSinJustificar.toString(),
+                        Modifier.weight(1f)
+                    )
+                }
 
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Salidas anticipadas",
+                        totales.salidasAnticipadas.toString(),
+                        Modifier.weight(1f)
+                    )
 
-        Spacer(
-            modifier = Modifier.height(80.dp)
-        )
-    }
-}
+                    TarjetaEstadisticaPresidencia(
+                        "Turnos sin salida",
+                        totales.sinSalida.toString(),
+                        Modifier.weight(1f)
+                    )
+                }
 
-
-@Composable
-fun botontipoestadistica(
-    texto: String,
-    activo: Boolean,
-    modifier: Modifier = Modifier,
-    accion: () -> Unit
-) {
-
-    Button(
-        onClick = {
-            accion()
-        },
-
-        modifier = modifier,
-
-        shape =
-            RoundedCornerShape(18.dp),
-
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor =
-                    if (activo) {
-
-                        MaterialTheme.colorScheme.secondary
-
-                    } else {
-
-                        MaterialTheme.colorScheme.primary.copy(
-                            alpha = 0.15f
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "Información adicional",
+                            fontWeight = FontWeight.Bold
                         )
+
+                        Text("Turnos concluidos: ${totales.concluidos}")
+                        Text("Turnos evaluables: ${totales.evaluables}")
+                        Text("Retrasos totales: ${totales.retrasosBrutos}")
+                        Text("Excluidos por ausencia autorizada: ${totales.excluidosPorAusencia}")
+                        Text("Sin entrada y sin clasificar: ${totales.sinEntradaSinClasificar}")
                     }
-            )
-    ) {
-
-        Text(
-            text = texto,
-            color =
-                MaterialTheme.colorScheme.onBackground,
-            fontSize = 12.sp
-        )
-    }
-}
-
-
-@Composable
-fun estadisticaspersonal() {
-
-    val totalEmpleados =
-        listaEstanciasPresidencia.sumOf {
-            it.empleados
-        }
-
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "Total de empleados",
-            numero = totalEmpleados.toString(),
-            detalle = "Personal activo",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "Altas",
-            numero = "12",
-            detalle = "Últimos 30 días",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(12.dp)
-    )
-
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "Bajas",
-            numero = "4",
-            detalle = "Últimos 30 días",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "En vacaciones",
-            numero = "6",
-            detalle = "Actualmente",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(25.dp)
-    )
-
-
-    Text(
-        text = "Empleados por estancia",
-        fontSize = 21.sp,
-        fontWeight = FontWeight.Bold,
-        color =
-            MaterialTheme.colorScheme.onBackground
-    )
-
-
-    Spacer(
-        modifier = Modifier.height(15.dp)
-    )
-
-
-    listaEstanciasPresidencia.forEach { estancia ->
-
-        barraestancia(
-            nombre = estancia.nombre,
-            empleados = estancia.empleados
-        )
-
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-    }
-}
-
-
-@Composable
-fun estadisticasasistencias() {
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "A tiempo",
-            numero = "118",
-            detalle = "Entradas",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "Entrada tardía",
-            numero = "8",
-            detalle = "Entradas",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(12.dp)
-    )
-
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "Entrada temprana",
-            numero = "10",
-            detalle = "Entradas",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "Ausentes",
-            numero = "6",
-            detalle = "Registros",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(25.dp)
-    )
-
-
-    Text(
-        text = "Resumen de asistencias",
-        fontSize = 21.sp,
-        fontWeight = FontWeight.Bold,
-        color =
-            MaterialTheme.colorScheme.onBackground
-    )
-
-
-    Spacer(
-        modifier = Modifier.height(15.dp)
-    )
-
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-
-        colors = CardDefaults.cardColors(
-            containerColor =
-                MaterialTheme.colorScheme.primary.copy(
-                    alpha = 0.10f
-                )
-        )
-    ) {
-
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-
-            Text(
-                text = "142 empleados registrados",
-                fontWeight = FontWeight.Bold,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-        }
-    }
-}
-
-
-@Composable
-fun estadisticasincidencias() {
-
-    val totalIncidencias =
-        listaEstanciasPresidencia.sumOf {
-            it.incidenciasHoy
-        }
-
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "Incidencias hoy",
-            numero = totalIncidencias.toString(),
-            detalle = "Todas las estancias",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "En revisión",
-            numero = "2",
-            detalle = "Pendientes",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(12.dp)
-    )
-
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        tarjetaestadistica(
-            titulo = "Resueltas",
-            numero = "8",
-            detalle = "Últimos 30 días",
-            modifier = Modifier.weight(1f)
-        )
-
-
-        tarjetaestadistica(
-            titulo = "Descartadas",
-            numero = "1",
-            detalle = "Últimos 30 días",
-            modifier = Modifier.weight(1f)
-        )
-    }
-
-
-    Spacer(
-        modifier = Modifier.height(25.dp)
-    )
-
-
-    Text(
-        text = "Incidencias por estancia",
-        fontSize = 21.sp,
-        fontWeight = FontWeight.Bold,
-        color =
-            MaterialTheme.colorScheme.onBackground
-    )
-
-
-    Spacer(
-        modifier = Modifier.height(15.dp)
-    )
-
-
-    listaEstanciasPresidencia.forEach { estancia ->
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-
-            shape = RoundedCornerShape(18.dp),
-
-            colors = CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
-            )
-        ) {
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-
-                horizontalArrangement =
-                    Arrangement.SpaceBetween,
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = estancia.nombre,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-
-
-                Text(
-                    text =
-                        "${estancia.incidenciasHoy} incidencias",
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
+                }
+
+                if (totales.evaluables == 0) {
+                    Text("No hay registros evaluables para este periodo.")
+                }
             }
         }
+    }
+}
 
+@Composable
+fun FiltrosPresidencia(
+    contenido: @Composable (String, String, Int?) -> Unit
+) {
+    var periodo by rememberSaveable {
+        mutableStateOf("Últimos 30 días")
+    }
 
-        Spacer(
-            modifier = Modifier.height(10.dp)
+    var estanciaId by rememberSaveable {
+        mutableStateOf<Int?>(null)
+    }
+
+    val estancias = rememberConsulta {
+        consultarPaginas { token, limite, offset ->
+            RetrofitClient.api.obtenerEstancias(token, limite, offset)
+        }
+    }
+
+    SelectorPersonal(
+        titulo = periodo,
+        opciones = listOf(
+            "Hoy",
+            "Últimos 7 días",
+            "Últimos 30 días",
+            "Últimos 90 días",
+            "Últimos 6 meses"
+        ),
+        seleccionar = { periodo = it }
+    )
+
+    val lista = estancias.datos
+
+    if (lista != null) {
+        SelectorPersonal(
+            titulo = lista.firstOrNull {
+                it.id == estanciaId
+            }?.nombre ?: "Todas las estancias",
+            opciones = listOf("Todas las estancias") + lista.map { "${it.id} - ${it.nombre}" },
+            seleccionar = {
+                estanciaId = it.substringBefore(" - ").toIntOrNull()
+            }
+        )
+    } else if (!estancias.cargando) {
+        Text(estancias.mensaje)
+        TextButton(
+            onClick = estancias.reintentar
+        ) {
+            Text("Reintentar")
+        }
+    }
+
+    val hoy = fechaActual()
+
+    val inicio = when (periodo) {
+        "Hoy" -> hoy
+        "Últimos 7 días" -> hoy.minusDays(6)
+        "Últimos 90 días" -> hoy.minusDays(89)
+        "Últimos 6 meses" -> hoy.minusMonths(6).plusDays(1)
+        else -> hoy.minusDays(29)
+    }
+
+    key(inicio, hoy, estanciaId) {
+        contenido(
+            inicio.toString(),
+            hoy.toString(),
+            estanciaId
         )
     }
 }
 
-
 @Composable
-fun tarjetaestadistica(
+fun TarjetaEstadisticaPresidencia(
     titulo: String,
-    numero: String,
-    detalle: String,
+    valor: String,
     modifier: Modifier = Modifier
 ) {
-
     Card(
         modifier = modifier,
-
-        shape =
-            RoundedCornerShape(20.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.08f
             )
+        )
     ) {
-
         Column(
-            modifier =
-                Modifier.padding(18.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-
             Text(
                 text = titulo,
-                fontSize = 13.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
+                fontSize = 14.sp
             )
-
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-
 
             Text(
-                text = numero,
-                fontSize = 29.sp,
-                fontWeight = FontWeight.Bold,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(5.dp)
-            )
-
-
-            Text(
-                text = detalle,
-                fontSize = 12.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
+                text = valor,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
 }
 
-
-@Composable
-fun barraestancia(
-    nombre: String,
-    empleados: Int
-) {
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(18.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
-            )
-    ) {
-
-        Column(
-            modifier =
-                Modifier.padding(16.dp)
-        ) {
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                horizontalArrangement =
-                    Arrangement.SpaceBetween
-            ) {
-
-                Text(
-                    text = nombre,
-                    fontWeight =
-                        FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-
-
-                Text(
-                    text =
-                        "$empleados empleados",
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
-
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(
-                            alpha = 0.15f
-                        ),
-                        RoundedCornerShape(10.dp)
-                    )
-            ) {
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(
-                            fraction =
-                                empleados / 40f
-                        )
-                        .height(16.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary,
-                            RoundedCornerShape(10.dp)
-                        )
-                )
-            }
-        }
-    }
+fun formatearPorcentaje(valor: Double?): String {
+    return valor?.let {
+        String.format(Locale.getDefault(), "%.1f%%", it)
+    } ?: "-"
 }

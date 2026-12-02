@@ -7,6 +7,8 @@ import com.example.staffnest.model.CodigoVigente
 import com.example.staffnest.model.ConjuntoDiarioAlta
 import com.example.staffnest.model.ConjuntoDiarioApi
 import com.example.staffnest.model.DatosMarca
+import com.example.staffnest.model.EstadisticasAsistenciaApi
+import com.example.staffnest.model.EstadisticasPersonalApi
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.model.TokenSesion
@@ -296,5 +298,21 @@ interface ApiService {
     suspend fun obtenerResumenPresidencia(
         @Header("Authorization") token: String
     ): Response<ResumenPresidenciaApi>
+
+    @GET("api/v1/presidencia/estadisticas/asistencia")
+    suspend fun obtenerEstadisticasAsistencia(
+        @Header("Authorization") token: String,
+        @Query("desde") desde: String,
+        @Query("hasta") hasta: String,
+        @Query("estancia_id") estanciaId: Int? = null
+    ): Response<EstadisticasAsistenciaApi>
+
+    @GET("api/v1/presidencia/estadisticas/personal")
+    suspend fun obtenerEstadisticasPersonal(
+        @Header("Authorization") token: String,
+        @Query("desde") desde: String,
+        @Query("hasta") hasta: String,
+        @Query("estancia_id") estanciaId: Int? = null
+    ): Response<EstadisticasPersonalApi>
 
 }

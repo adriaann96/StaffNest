@@ -1,6 +1,7 @@
 package com.example.staffnest.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,326 +29,129 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.nombreCatalogo
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberConsulta
 
 @Composable
-fun personalpresidencia() {
-
-    var tipo by remember {
-        mutableStateOf("altas")
-    }
-
-    var periodo by remember {
-        mutableStateOf("Últimos 6 meses")
-    }
-
-    var menuPeriodo by remember {
-        mutableStateOf(false)
-    }
-
-
+fun PersonalPresidencia() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .verticalScroll(
-                rememberScrollState()
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
         Text(
-            text = "Historial de Personal",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            text = "Estadísticas de personal",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
         )
 
+        FiltrosPresidencia { desde, hasta, estanciaId ->
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-
-            botonpersonal(
-                texto = "Altas",
-                activo = tipo == "altas",
-                modifier = Modifier.weight(1f)
-            ) {
-                tipo = "altas"
-            }
-
-
-            botonpersonal(
-                texto = "Bajas",
-                activo = tipo == "bajas",
-                modifier = Modifier.weight(1f)
-            ) {
-                tipo = "bajas"
-            }
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        Button(
-            onClick = {
-                menuPeriodo = true
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
+            val consulta = rememberConsulta {
+                peticion { token ->
+                    RetrofitClient.api.obtenerEstadisticasPersonal(
+                        token, desde, hasta, estanciaId
                     )
-            )
-        ) {
-
-            Text(
-                text = "$periodo ▼",
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-
-        DropdownMenu(
-            expanded = menuPeriodo,
-            onDismissRequest = {
-                menuPeriodo = false
+                }
             }
-        ) {
 
-            DropdownMenuItem(
-                text = {
-                    Text("Último mes")
-                },
-                onClick = {
-                    periodo = "Último mes"
-                    menuPeriodo = false
+            ContenidoConsulta(consulta) { datos ->
+                val totales = datos.totales
+
+                Text(
+                    text = "Movimientos del periodo",
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Altas",
+                        totales.altas.toString(),
+                        Modifier.weight(1f)
+                    )
+
+                    TarjetaEstadisticaPresidencia(
+                        "Bajas",
+                        totales.bajas.toString(),
+                        Modifier.weight(1f)
+                    )
                 }
-            )
 
-            DropdownMenuItem(
-                text = {
-                    Text("Últimos 3 meses")
-                },
-                onClick = {
-                    periodo = "Últimos 3 meses"
-                    menuPeriodo = false
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstadisticaPresidencia(
+                        "Traslados",
+                        totales.traslados.toString(),
+                        Modifier.weight(1f)
+                    )
+
+                    TarjetaEstadisticaPresidencia(
+                        "Reingresos",
+                        totales.reingresos.toString(),
+                        Modifier.weight(1f)
+                    )
                 }
-            )
 
-            DropdownMenuItem(
-                text = {
-                    Text("Últimos 6 meses")
-                },
-                onClick = {
-                    periodo = "Últimos 6 meses"
-                    menuPeriodo = false
-                }
-            )
-        }
+                Text(
+                    text = "Distribución actual",
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val distribucion = datos.distribucionActual
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        if (tipo == "altas") {
-
-            tarjetaMovimientoPersonal(
-                nombre = "Ana López",
-                puesto = "Asistente educativa",
-                fecha = "Alta: 10/11/2026",
-                detalle = "Estancia 1"
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            tarjetaMovimientoPersonal(
-                nombre = "María García",
-                puesto = "Maestra",
-                fecha = "Alta: 28/10/2026",
-                detalle = "Estancia 2"
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            tarjetaMovimientoPersonal(
-                nombre = "Sofía Martínez",
-                puesto = "Asistente educativa",
-                fecha = "Alta: 05/10/2026",
-                detalle = "Estancia 3"
-            )
-
-        } else {
-
-            tarjetaMovimientoPersonal(
-                nombre = "María López",
-                puesto = "Asistente educativa",
-                fecha = "Baja: 12/09/2026",
-                detalle = "Motivo: Renuncia"
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            tarjetaMovimientoPersonal(
-                nombre = "Carlos Medina",
-                puesto = "Auxiliar de limpieza",
-                fecha = "Baja: 28/08/2026",
-                detalle = "Motivo: Término de contrato"
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            tarjetaMovimientoPersonal(
-                nombre = "Ana Torres",
-                puesto = "Asistente educativa",
-                fecha = "Baja: 15/08/2026",
-                detalle = "Motivo: Motivos personales"
-            )
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(80.dp)
-        )
-    }
-}
-
-
-@Composable
-fun botonpersonal(
-    texto: String,
-    activo: Boolean,
-    modifier: Modifier = Modifier,
-    accion: () -> Unit
-) {
-
-    Button(
-        onClick = {
-            accion()
-        },
-
-        modifier = modifier,
-
-        shape =
-            RoundedCornerShape(18.dp),
-
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor =
-                    if (activo) {
-                        MaterialTheme.colorScheme.secondary
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(
-                            alpha = 0.15f
+                        Text(
+                            "Total: ${distribucion.sumOf { it.total }}",
+                            fontWeight = FontWeight.Bold
                         )
+
+                        val porRol = distribucion.groupBy { it.rol }
+
+                        porRol.forEach { (rol, grupos) ->
+                            Text(
+                                "${nombreCatalogo(rol)}: ${grupos.sumOf { it.total }}"
+                            )
+                        }
+
+                        if (distribucion.isEmpty()) {
+                            Text("No hay personal registrado.")
+                        }
                     }
-            )
-    ) {
+                }
 
-        Text(
-            text = texto,
-            color =
-                MaterialTheme.colorScheme.onBackground
-        )
-    }
-}
+                Text(
+                    text = "Causas de baja",
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
+                if (datos.causasBaja.isEmpty()) {
+                    Text("No hay bajas registradas en este periodo.")
+                }
 
-@Composable
-fun tarjetaMovimientoPersonal(
-    nombre: String,
-    puesto: String,
-    fecha: String,
-    detalle: String
-) {
-
-    Card(
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(20.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.10f
-                    )
-            )
-    ) {
-
-        Column(
-            modifier =
-                Modifier.padding(18.dp)
-        ) {
-
-            Text(
-                text = nombre,
-                fontSize = 18.sp,
-                fontWeight =
-                    FontWeight.Bold,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(
-                modifier =
-                    Modifier.height(5.dp)
-            )
-
-            Text(
-                text = puesto,
-                fontSize = 14.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(
-                modifier =
-                    Modifier.height(5.dp)
-            )
-
-            Text(
-                text = fecha,
-                fontSize = 14.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(
-                modifier =
-                    Modifier.height(5.dp)
-            )
-
-            Text(
-                text = detalle,
-                fontSize = 14.sp,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
+                datos.causasBaja.forEach { causa ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Text(
+                                causa.causa ?: "Sin causa registrada",
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("Total: ${causa.total}")
+                        }
+                    }
+                }
+            }
         }
     }
 }
