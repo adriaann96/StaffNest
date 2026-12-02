@@ -285,7 +285,6 @@ fun Presidencia(
             composable(
                 RutaPresidencia.Estadisticas.ruta
             ) {
-
                 EstadisticasPresidencia()
             }
 
@@ -293,15 +292,13 @@ fun Presidencia(
             composable(
                 RutaPresidencia.Reportes.ruta
             ) {
-
-                reportespresidencia()
+                ReportesPresidencia()
             }
 
 
             composable(
                 RutaPresidencia.Personal.ruta
             ) {
-
                 PersonalPresidencia()
             }
         }
@@ -313,7 +310,6 @@ fun Presidencia(
 fun PantallaVacia(
     nombre: String
 ) {
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -324,7 +320,6 @@ fun PantallaVacia(
         contentAlignment =
             Alignment.Center
     ) {
-
         Text(
             text = nombre,
             fontSize = 28.sp,

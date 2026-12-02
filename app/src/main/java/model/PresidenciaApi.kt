@@ -102,3 +102,24 @@ data class DistribucionPersonalApi(
     val tipoPersonalId: Int?,
     val total: Int
 )
+
+data class ReportePersonalApi(
+    val total: Int,
+    val filas: List<MovimientoPersonalApi>
+)
+
+data class MovimientoPersonalApi(
+    val id: Int,
+    val tipo: String,
+    @SerializedName("usuario_id")
+    val usuarioId: Int,
+    @SerializedName("actor_usuario_id")
+    val actorUsuarioId: Int?,
+    @SerializedName("ocurrido_en")
+    val ocurridoEn: String,
+    @SerializedName("origen_id")
+    val origenId: Int?,
+    @SerializedName("destino_id")
+    val destinoId: Int?,
+    val causa: String?
+)

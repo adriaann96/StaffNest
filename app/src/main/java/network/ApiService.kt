@@ -27,6 +27,7 @@ import com.example.staffnest.model.IncidenteApi
 import com.example.staffnest.model.IncidenteEstado
 import com.example.staffnest.model.OpcionCatalogo
 import com.example.staffnest.model.PersonalApi
+import com.example.staffnest.model.ReportePersonalApi
 import com.example.staffnest.model.ResumenPresidenciaApi
 import com.example.staffnest.model.SalaApi
 import com.example.staffnest.model.SolicitudAlta
@@ -314,5 +315,25 @@ interface ApiService {
         @Query("hasta") hasta: String,
         @Query("estancia_id") estanciaId: Int? = null
     ): Response<EstadisticasPersonalApi>
+
+    @GET("api/v1/presidencia/reportes/personal")
+    suspend fun obtenerReportePersonal(
+        @Header("Authorization") token: String,
+        @Query("desde") desde: String,
+        @Query("hasta") hasta: String,
+        @Query("tipo") tipo: String? = null,
+        @Query("origen_id") origenId: Int? = null,
+        @Query("destino_id") destinoId: Int? = null
+    ): Response<ReportePersonalApi>
+
+    @GET("api/v1/presidencia/reportes/personal.csv")
+    suspend fun exportarReportePersonal(
+        @Header("Authorization") token: String,
+        @Query("desde") desde: String,
+        @Query("hasta") hasta: String,
+        @Query("tipo") tipo: String? = null,
+        @Query("origen_id") origenId: Int? = null,
+        @Query("destino_id") destinoId: Int? = null
+    ): Response<ResponseBody>
 
 }

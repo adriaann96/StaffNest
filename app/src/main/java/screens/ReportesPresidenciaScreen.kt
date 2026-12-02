@@ -3,6 +3,7 @@ package com.example.staffnest.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,8 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,423 +37,287 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.staffnest.model.MovimientoPersonalApi
 import com.example.staffnest.model.listaEstanciasPresidencia
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.consultarPaginas
+import com.example.staffnest.network.fechaActual
+import com.example.staffnest.network.formatearFechaHora
+import com.example.staffnest.network.nombreCatalogo
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberConsulta
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 
 @Composable
-fun reportespresidencia() {
-
+fun ReportesPresidencia() {
     val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var contenidoCsv by remember {
-        mutableStateOf("")
+        mutableStateOf<ByteArray?>(null)
     }
 
+    var exportando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
 
-    val guardarArchivo =
-        rememberLauncherForActivityResult(
-            contract =
-                ActivityResultContracts.CreateDocument(
-                    "text/csv"
-                )
-        ) { uri ->
+    var periodo by rememberSaveable { mutableStateOf("Últimos 30 días") }
 
-            if (uri != null) {
+    var tipo by rememberSaveable { mutableStateOf("Todos") }
 
-                contexto.contentResolver
-                    .openOutputStream(uri)
-                    ?.bufferedWriter()
-                    ?.use {
+    val usuarioId = SesionActual.usuario?.id
 
-                        it.write(
-                            contenidoCsv
-                        )
+    val guardarArchivo = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val contenido = contenidoCsv
+        contenidoCsv = null
+
+        if (uri != null && contenido != null) {
+            scope.launch {
+                try {
+                    if (SesionActual.usuario?.id != usuarioId) {
+                        mensaje = "La sesión cambió."
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            val archivo = contexto.contentResolver
+                                .openOutputStream(uri)
+                                ?: throw IOException()
+
+                            archivo.use { it.write(contenido) }
+                        }
+
+                        mensaje = "Reporte guardado correctamente."
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    mensaje = "No fue posible guardar el reporte."
+                } finally {
+                    exportando = false
+                }
             }
+        } else {
+            exportando = false
         }
+    }
 
+    val hoy = fechaActual()
+
+    val inicio = when (periodo) {
+        "Hoy" -> hoy
+        "Últimos 7 días" -> hoy.minusDays(6)
+        "Últimos 90 días" -> hoy.minusDays(89)
+        "Últimos 6 meses" -> hoy.minusMonths(6).plusDays(1)
+        else -> hoy.minusDays(29)
+    }
+
+    val tipoConsulta = when (tipo) {
+        "Altas" -> "alta"
+        "Bajas" -> "baja"
+        "Traslados" -> "traslado"
+        "Reingresos" -> "reingreso"
+        else -> null
+    }
+
+    val desde = inicio.toString()
+    val hasta = hoy.toString()
+
+    val estancias = rememberConsulta {
+        consultarPaginas { token, limite, offset ->
+            RetrofitClient.api.obtenerEstancias(
+                token, limite, offset
+            )
+        }
+    }
+
+    val nombresEstancias = estancias.datos
+        ?.associate { it.id to it.nombre }
+        ?: emptyMap()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .verticalScroll(
-                rememberScrollState()
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
         Text(
             text = "Reportes",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
         )
-
-
-        Spacer(
-            modifier =
-                Modifier.height(25.dp)
-        )
-
-
-        tarjetareporte(
-            titulo = "Asistencias",
-            descripcion =
-                "Consulta y exporta registros de asistencia.",
-            icono = "✓"
-        ) {
-
-            contenidoCsv =
-                csvAsistencias()
-
-            guardarArchivo.launch(
-                "asistencias.csv"
-            )
-        }
-
-
-        Spacer(
-            modifier =
-                Modifier.height(15.dp)
-        )
-
-
-        tarjetareporte(
-            titulo = "Incidencias",
-            descripcion =
-                "Consulta y exporta incidencias.",
-            icono = "!"
-        ) {
-
-            contenidoCsv =
-                csvIncidencias()
-
-            guardarArchivo.launch(
-                "incidencias.csv"
-            )
-        }
-
-
-        Spacer(
-            modifier =
-                Modifier.height(15.dp)
-        )
-
-
-        tarjetareporte(
-            titulo = "Ausencias",
-            descripcion =
-                "Consulta y exporta ausencias.",
-            icono = "A"
-        ) {
-
-            contenidoCsv =
-                csvAusencias()
-
-            guardarArchivo.launch(
-                "ausencias.csv"
-            )
-        }
-
-
-        Spacer(
-            modifier =
-                Modifier.height(15.dp)
-        )
-
-
-        tarjetareporte(
-            titulo =
-                "Movimientos de personal",
-            descripcion =
-                "Altas, bajas y traslados.",
-            icono = "P"
-        ) {
-
-            contenidoCsv =
-                csvMovimientos()
-
-            guardarArchivo.launch(
-                "movimientos_personal.csv"
-            )
-        }
-
-
-        Spacer(
-            modifier =
-                Modifier.height(30.dp)
-        )
-
 
         Text(
-            text =
-                "Formato de exportación",
-            fontSize = 20.sp,
-            fontWeight =
-                FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            text = "Movimientos de personal",
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold
         )
 
-
-        Spacer(
-            modifier =
-                Modifier.height(15.dp)
+        SelectorPersonal(
+            titulo = periodo,
+            opciones = listOf(
+                "Hoy",
+                "Últimos 7 días",
+                "Últimos 30 días",
+                "Últimos 90 días",
+                "Últimos 6 meses"
+            ),
+            habilitado = !exportando,
+            seleccionar = { periodo = it }
         )
 
+        SelectorPersonal(
+            titulo = tipo,
+            opciones = listOf(
+                "Todos",
+                "Altas",
+                "Bajas",
+                "Traslados",
+                "Reingresos"
+            ),
+            habilitado = !exportando,
+            seleccionar = { tipo = it }
+        )
 
-        Card(
-            modifier =
-                Modifier.fillMaxWidth(),
+        key(desde, hasta, tipoConsulta) {
+            val consulta = rememberConsulta {
+                peticion { token ->
+                    RetrofitClient.api.obtenerReportePersonal(
+                        token, desde, hasta, tipoConsulta
+                    )
+                }
+            }
 
-            shape =
-                RoundedCornerShape(
-                    18.dp
-                ),
+            ContenidoConsulta(consulta) { reporte ->
+                Text("Movimientos registrados: ${reporte.total}")
 
-            colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        MaterialTheme
-                            .colorScheme
-                            .primary
-                            .copy(
-                                alpha = 0.10f
-                            )
-                )
-        ) {
+                Button(
+                    enabled = !exportando,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        exportando = true
+                        mensaje = ""
 
-            Text(
-                text =
-                    "● CSV",
+                        scope.launch {
+                            try {
+                                val resultado = peticion { token ->
+                                    RetrofitClient.api.exportarReportePersonal(
+                                        token, desde, hasta, tipoConsulta
+                                    )
+                                }
 
-                modifier =
-                    Modifier.padding(
-                        18.dp
-                    ),
+                                val cuerpo = resultado.datos
 
-                fontWeight =
-                    FontWeight.Bold,
+                                if (resultado.exito && cuerpo != null) {
+                                    contenidoCsv = withContext(Dispatchers.IO) {
+                                        cuerpo.use { it.bytes() }
+                                    }
 
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
+                                    if (SesionActual.usuario?.id == usuarioId) {
+                                        guardarArchivo.launch(
+                                            "reporte-personal-$hasta.csv"
+                                        )
+                                    } else {
+                                        contenidoCsv = null
+                                        exportando = false
+                                        mensaje = "La sesión cambió."
+                                    }
+                                } else {
+                                    mensaje = resultado.mensaje
+                                    exportando = false
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                contenidoCsv = null
+                                mensaje = "No fue posible exportar el reporte."
+                                exportando = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        if (exportando) "Exportando..."
+                        else "Exportar CSV"
+                    )
+                }
+
+                if (mensaje.isNotBlank()) {
+                    Text(mensaje)
+                }
+
+                if (reporte.filas.isEmpty()) {
+                    Text("No hay movimientos para este periodo.")
+                }
+
+                reporte.filas.take(100).forEach { movimiento ->
+                    TarjetaMovimientoPersonal(
+                        movimiento = movimiento,
+                        estancias = nombresEstancias
+                    )
+                }
+
+                if (reporte.total > 100) {
+                    Text(
+                        "Se muestran los primeros 100 registros"
+                    )
+                }
+            }
         }
-
-
-        Spacer(
-            modifier =
-                Modifier.height(80.dp)
-        )
     }
 }
-
 
 @Composable
-fun tarjetareporte(
-    titulo: String,
-    descripcion: String,
-    icono: String,
-    descargar: () -> Unit
+fun TarjetaMovimientoPersonal(
+    movimiento: MovimientoPersonalApi,
+    estancias: Map<Int, String>
 ) {
-
     Card(
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(
-                20.dp
-            ),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme
-                        .colorScheme
-                        .primary
-                        .copy(
-                            alpha = 0.10f
-                        )
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.08f
             )
+        )
     ) {
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-
-            verticalAlignment =
-                Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-
-
-            Box(
-                modifier = Modifier
-                    .size(55.dp)
-                    .background(
-                        MaterialTheme
-                            .colorScheme
-                            .primary,
-                        RoundedCornerShape(
-                            15.dp
-                        )
-                    ),
-
-                contentAlignment =
-                    Alignment.Center
-            ) {
-
-                Text(
-                    text = icono,
-                    fontSize = 22.sp,
-                    fontWeight =
-                        FontWeight.Bold,
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onPrimary
-                )
-            }
-
-
-            Spacer(
-                modifier =
-                    Modifier.size(
-                        15.dp
-                    )
+            Text(
+                nombreCatalogo(movimiento.tipo),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
             )
 
+            Text("Usuario: #${movimiento.usuarioId}")
 
-            Column(
-                modifier =
-                    Modifier.weight(1f)
-            ) {
+            Text(
+                formatearFechaHora(movimiento.ocurridoEn),
+                fontSize = 14.sp
+            )
 
-                Text(
-                    text = titulo,
-                    fontSize = 18.sp,
-                    fontWeight =
-                        FontWeight.Bold,
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onBackground
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            4.dp
-                        )
-                )
-
-
-                Text(
-                    text = descripcion,
-                    fontSize = 13.sp,
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onBackground
-                )
+            movimiento.origenId?.let { id ->
+                Text("Origen: ${estancias[id] ?: "#$id"}")
             }
 
+            movimiento.destinoId?.let { id ->
+                Text("Destino: ${estancias[id] ?: "#$id"}")
+            }
 
-            Button(
-                onClick = {
-                    descargar()
-                },
+            movimiento.actorUsuarioId?.let { id ->
+                Text("Registrado por: #$id")
+            }
 
-                shape =
-                    RoundedCornerShape(
-                        15.dp
-                    ),
-
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor =
-                            MaterialTheme
-                                .colorScheme
-                                .secondary
-                    )
-            ) {
-
-                Text(
-                    text = "↓",
-                    fontSize = 20.sp,
-                    fontWeight =
-                        FontWeight.Bold,
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onBackground
-                )
+            movimiento.causa?.let {
+                Text("Causa: $it")
             }
         }
     }
-}
-fun csvAsistencias(): String {
-
-    var csv =
-        "Estancia,Sala,Empleado,Estatus\n"
-
-
-    listaEstanciasPresidencia.forEach { estancia ->
-
-        estancia.salas.forEach { sala ->
-
-            sala.empleados.forEach { empleado ->
-
-                csv +=
-                    "${estancia.nombre}," +
-                            "${sala.nombre}," +
-                            "$empleado," +
-                            "A tiempo\n"
-            }
-        }
-    }
-
-    return csv
-}
-
-
-fun csvIncidencias(): String {
-
-    var csv =
-        "Estancia,Incidencias hoy,Salas con alerta\n"
-
-
-    listaEstanciasPresidencia.forEach { estancia ->
-
-        csv +=
-            "${estancia.nombre}," +
-                    "${estancia.incidenciasHoy}," +
-                    "${estancia.salasConAlerta}\n"
-    }
-    return csv
-}
-
-fun csvAusencias(): String {
-    return """
-Empleado,Tipo,Fecha inicio,Fecha fin
-Ana López,Permiso,2026-11-18,2026-11-18
-María García,Vacaciones,2026-11-15,2026-11-20
-Andrea Torres,Permiso,2026-11-19,2026-11-19
-""".trimIndent()
-}
-
-
-fun csvMovimientos(): String {
-    return """
-Empleado,Movimiento,Estancia,Fecha
-Ana López,Alta,Estancia 1,2026-11-01
-María García,Traslado,Estancia 2,2026-11-05
-Andrea Torres,Baja,Estancia 3,2026-11-10
-""".trimIndent()
 }
