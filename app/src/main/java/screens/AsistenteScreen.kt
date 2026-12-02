@@ -229,7 +229,7 @@ fun Asistente(
                 RutaAsistente.Incidencias.ruta
             ) {
                 if (gestionarIncidencias) {
-                    incidenciasresponsable()
+                    IncidenciasResponsable(permisos = claves)
                 } else {
                     pantallavacia("Acceso no autorizado.")
                 }

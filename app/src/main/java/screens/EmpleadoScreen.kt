@@ -175,7 +175,7 @@ fun Empleado(
             composable(
                 RutaEmpleado.Solicitudes.ruta
             ) {
-                solicitudesempleado()
+                SolicitudesEmpleado()
             }
         }
     }

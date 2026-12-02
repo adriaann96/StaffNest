@@ -178,7 +178,7 @@ fun Responsable(
             composable(
                 RutaResponsable.Incidencias.ruta
             ) {
-                incidenciasresponsable()
+                IncidenciasResponsable()
             }
 
             composable(

@@ -1,1114 +1,522 @@
 package com.example.staffnest.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-
-data class IncidenciaResponsable(
-    val id: Int,
-    val empleado: String,
-    val sala: String,
-    val tipo: String,
-    val titulo: String,
-    val descripcion: String,
-    val estado: String,
-    val fecha: String,
-    val resolucion: String
-)
-
+import com.example.staffnest.model.IncidenteAlta
+import com.example.staffnest.model.IncidenteEstado
+import com.example.staffnest.model.OpcionCatalogo
+import com.example.staffnest.model.SolicitudResolucion
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.consultarPaginas
+import com.example.staffnest.network.formatearFechaHora
+import com.example.staffnest.network.nombreCatalogo
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberConsulta
+import com.example.staffnest.network.rememberDatosPersonal
+import kotlinx.coroutines.launch
 
 @Composable
-fun incidenciasresponsable() {
+fun IncidenciasResponsable(
+    permisos: Set<String> = emptySet()
+) {
+    val responsable = SesionActual.usuario?.rol == "responsable"
 
-    val incidencias = remember {
+    val verIncidentes = responsable || "incidente.ver" in permisos
+    val verSolicitudes = responsable || "solicitud.ver" in permisos
 
-        mutableStateListOf(
-
-            IncidenciaResponsable(
-                id = 1,
-                empleado = "",
-                sala = "Sala A",
-                tipo = "Material faltante",
-                titulo = "Material faltante",
-                descripcion =
-                    "Se detectó material faltante dentro de la sala.",
-                estado = "Abierto",
-                fecha = "23/11/2026",
-                resolucion = ""
-            ),
-
-            IncidenciaResponsable(
-                id = 2,
-                empleado = "Carlos Medina",
-                sala = "Sala B",
-                tipo = "Reporte de empleado",
-                titulo = "Reporte de empleado",
-                descripcion =
-                    "Se registró una situación relacionada con el empleado.",
-                estado = "Resuelto",
-                fecha = "22/11/2026",
-                resolucion =
-                    "La responsable revisó la situación y dio seguimiento."
-            )
+    var seccion by rememberSaveable {
+        mutableStateOf(
+            if (verIncidentes) "Incidencias" else "Solicitudes"
         )
     }
-
-
-    var mostrarFormulario by remember {
-        mutableStateOf(false)
-    }
-
-
-    var incidenciaSeleccionada by remember {
-        mutableStateOf<IncidenciaResponsable?>(null)
-    }
-
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                MaterialTheme.colorScheme.background
-            )
-            .verticalScroll(
-                rememberScrollState()
-            )
-            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-
         Text(
-            text = "Incidencias",
+            "Gestión operativa",
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            fontWeight = FontWeight.Bold
         )
 
-
-        Spacer(
-            modifier = Modifier.height(5.dp)
-        )
-
-
-        Text(
-            text = "Estancia 2",
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.primary
-        )
-
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-
-        Button(
-            onClick = {
-
-                mostrarFormulario = true
-                incidenciaSeleccionada = null
-            },
-
-            modifier =
-                Modifier.fillMaxWidth()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
-            Text(
-                text = "Registrar incidencia"
-            )
-        }
-
-
-        if (mostrarFormulario) {
-
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
-
-
-            formularioincidenciaresponsable(
-                guardar = { nuevaIncidencia ->
-
-                    incidencias.add(
-                        nuevaIncidencia.copy(
-                            id =
-                                incidencias.size + 1
-                        )
-                    )
-
-                    mostrarFormulario =
-                        false
-                },
-
-                cancelar = {
-
-                    mostrarFormulario =
-                        false
+            if (verIncidentes) {
+                Button(
+                    onClick = { seccion = "Incidencias" },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Incidencias")
                 }
-            )
-        }
+            }
 
-
-        Spacer(
-            modifier = Modifier.height(30.dp)
-        )
-
-
-        Text(
-            text = "Incidencias registradas",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
-        )
-
-
-        Spacer(
-            modifier = Modifier.height(15.dp)
-        )
-
-
-        incidencias.forEach { incidencia ->
-
-            tarjetaincidenciaresponsable(
-                incidencia = incidencia,
-                accion = {
-
-                    incidenciaSeleccionada =
-                        incidencia
-
-                    mostrarFormulario =
-                        false
+            if (verSolicitudes) {
+                Button(
+                    onClick = { seccion = "Solicitudes" },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Solicitudes")
                 }
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
+            }
         }
 
+        when {
+            seccion == "Incidencias" && verIncidentes -> {
+                GestionIncidentes(
+                    crear = responsable || "incidente.crear" in permisos,
+                    gestionar = responsable || "incidente.gestionar" in permisos
+                )
+            }
 
-        if (
-            incidenciaSeleccionada != null
-        ) {
-
-            Spacer(
-                modifier = Modifier.height(25.dp)
-            )
-
-
-            detalleincidenciaresponsable(
-                incidencia =
-                    incidenciaSeleccionada!!,
-
-                actualizar = { nuevaIncidencia ->
-
-                    val posicion =
-                        incidencias.indexOfFirst {
-
-                            it.id ==
-                                    nuevaIncidencia.id
-                        }
-
-
-                    if (
-                        posicion != -1
-                    ) {
-
-                        incidencias[posicion] =
-                            nuevaIncidencia
-                    }
-
-
-                    incidenciaSeleccionada =
-                        nuevaIncidencia
-                },
-
-                cerrar = {
-
-                    incidenciaSeleccionada =
-                        null
-                }
-            )
+            seccion == "Solicitudes" && verSolicitudes -> {
+                GestionSolicitudes(
+                    resolver = responsable || "solicitud.resolver" in permisos,
+                    responsable = responsable,
+                    verPersonal = responsable || "personal.ver" in permisos
+                )
+            }
         }
-
-
-        Spacer(
-            modifier = Modifier.height(100.dp)
-        )
     }
 }
 
+@Composable
+fun GestionIncidentes(
+    crear: Boolean,
+    gestionar: Boolean
+) {
+    val incidentes = rememberConsulta {
+        consultarPaginas(RetrofitClient.api::obtenerIncidentes)
+    }
+
+    val tipos = rememberConsulta {
+        peticion { token ->
+            RetrofitClient.api.obtenerTiposIncidente(token)
+        }
+    }
+
+    val scope = rememberCoroutineScope()
+
+    var mostrarAlta by rememberSaveable { mutableStateOf(false) }
+    var seleccionado by rememberSaveable { mutableStateOf<String?>(null) }
+    var resolucion by rememberSaveable { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+
+    if (crear) {
+        ContenidoConsulta(tipos) { catalogo ->
+            if (mostrarAlta) {
+                FormularioIncidente(
+                    tipos = catalogo,
+                    cancelar = { mostrarAlta = false },
+                    completar = {
+                        mostrarAlta = false
+                        incidentes.reintentar()
+                    }
+                )
+            } else {
+                Button(onClick = { mostrarAlta = true }) {
+                    Text("Registrar incidencia")
+                }
+            }
+        }
+    }
+
+    ContenidoConsulta(incidentes) { lista ->
+        if (lista.isEmpty()) {
+            Text("No hay incidencias registradas.")
+        }
+
+        lista.forEach { incidente ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        incidente.titulo,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    val tipo = tipos.datos.orEmpty().find {
+                        it.id == incidente.tipoIncidenteId
+                    }
+
+                    tipo?.let {
+                        Text(nombreCatalogo(it.nombre))
+                    }
+
+                    Text(incidente.descripcion)
+                    Text(formatearFechaHora(incidente.creadoEn))
+
+                    Text(
+                        "Estado: ${nombreCatalogo(incidente.estatus ?: "Sin estado")}"
+                    )
+
+                    incidente.resolucion?.let {
+                        Text("Resolución: $it")
+                    }
+
+                    if (gestionar && incidente.estatus !in
+                        listOf("resuelto", "descartado")
+                    ) {
+                        if (seleccionado == incidente.id) {
+                            OutlinedTextField(
+                                value = resolucion,
+                                onValueChange = { resolucion = it },
+                                label = { Text("Resolución") },
+                                enabled = !guardando,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            listOf(
+                                "en_revision" to "En revisión",
+                                "resuelto" to "Resolver",
+                                "descartado" to "Descartar"
+                            ).forEach { (estado, etiqueta) ->
+                                Button(
+                                    enabled = !guardando &&
+                                            (estado == "en_revision" ||
+                                                    resolucion.isNotBlank()),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        guardando = true
+                                        mensaje = ""
+
+                                        scope.launch {
+                                            try {
+                                                val resultado = peticion { token ->
+                                                    RetrofitClient.api.cambiarEstadoIncidente(
+                                                        token,
+                                                        incidente.id,
+                                                        IncidenteEstado(
+                                                            estado,
+                                                            if (estado == "en_revision")
+                                                                null
+                                                            else resolucion.trim()
+                                                        )
+                                                    )
+                                                }
+
+                                                if (resultado.exito) {
+                                                    seleccionado = null
+                                                    resolucion = ""
+                                                    incidentes.reintentar()
+                                                } else {
+                                                    mensaje = resultado.mensaje
+                                                }
+                                            } finally {
+                                                guardando = false
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(etiqueta)
+                                }
+                            }
+
+                            TextButton(
+                                enabled = !guardando,
+                                onClick = { seleccionado = null }
+                            ) {
+                                Text("Cancelar")
+                            }
+                        } else {
+                            TextButton(
+                                enabled = !guardando,
+                                onClick = {
+                                    seleccionado = incidente.id
+                                    resolucion = ""
+                                }
+                            ) {
+                                Text("Gestionar")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (mensaje.isNotBlank()) {
+        Text(mensaje, color = MaterialTheme.colorScheme.error)
+    }
+}
 
 @Composable
-fun formularioincidenciaresponsable(
-    guardar: (IncidenciaResponsable) -> Unit,
-    cancelar: () -> Unit
+fun FormularioIncidente(
+    tipos: List<OpcionCatalogo>,
+    cancelar: () -> Unit,
+    completar: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
 
-    var empleado by remember {
-        mutableStateOf("Sin empleado relacionado")
+    var tipoId by rememberSaveable {
+        mutableStateOf<Int?>(null)
     }
+    var titulo by rememberSaveable { mutableStateOf("") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
 
-    var sala by remember {
-        mutableStateOf("Sala A")
-    }
+    var guardando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
 
-    var tipo by remember {
-        mutableStateOf("Falla de equipo")
-    }
+    val tipo = tipos.find { it.id == tipoId }
 
-    var descripcion by remember {
-        mutableStateOf("")
-    }
-
-    var mensaje by remember {
-        mutableStateOf("")
-    }
-
-
-    Card(
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(20.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.08f
-                    )
-            )
-    ) {
-
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier =
-                Modifier.padding(18.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-
-            Text(
-                text = "Registrar incidencia",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
-
-
-            selectorincidencia(
-                titulo = "Empleado",
-                valor = empleado,
-                opciones = listOf(
-                    "Sin empleado relacionado",
-                    "Ana López",
-                    "María García",
-                    "Carlos Medina",
-                    "Andrea Torres",
-                    "Sofía Martínez"
-                ),
-                seleccionar = {
-
-                    empleado = it
+            SelectorPersonal(
+                titulo = tipo?.nombre ?: "Tipo de incidencia",
+                opciones = tipos.map { it.nombre },
+                habilitado = !guardando,
+                seleccionar = { nombre ->
+                    tipoId = tipos.find { it.nombre == nombre }?.id
                 }
             )
 
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
+            OutlinedTextField(
+                value = titulo,
+                onValueChange = { titulo = it },
+                label = { Text("Título") },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth()
             )
-
-
-            selectorincidencia(
-                titulo = "Sala",
-                valor = sala,
-                opciones = listOf(
-                    "Sala A",
-                    "Sala B",
-                    "Sala C"
-                ),
-                seleccionar = {
-
-                    sala = it
-                }
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-
-            selectorincidencia(
-                titulo = "Tipo de incidencia",
-                valor = tipo,
-                opciones = listOf(
-                    "Falla de equipo",
-                    "Material dañado",
-                    "Material faltante",
-                    "Reporte de empleado",
-                    "Otro"
-                ),
-                seleccionar = {
-
-                    tipo = it
-                }
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
 
             OutlinedTextField(
                 value = descripcion,
+                onValueChange = { descripcion = it },
+                label = { Text("Descripción") },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                onValueChange = {
-                    descripcion = it
+            Button(
+                enabled = !guardando &&
+                        tipoId != null &&
+                        titulo.isNotBlank() &&
+                        descripcion.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val id = tipoId ?: return@Button
+
+                    guardando = true
                     mensaje = ""
-                },
 
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                label = {
-                    Text("Descripción")
-                },
-
-                minLines = 3,
-
-                maxLines = 5
-            )
-
-
-            if (
-                mensaje != ""
-            ) {
-
-                Spacer(
-                    modifier = Modifier.height(12.dp)
-                )
-
-
-                Text(
-                    text = mensaje,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.error
-                )
-            }
-
-
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
-
-
-            Button(
-                onClick = {
-                    if (
-                        tipo == "Reporte de empleado" &&
-                        empleado == "Sin empleado relacionado"
-                    ) {
-
-                        mensaje =
-                            "Selecciona el empleado relacionado"
-
-                    } else if (
-                        descripcion.isBlank()
-                    ) {
-
-                        mensaje =
-                            "Falta ingresar la descripción"
-
-                    } else {
-
-                        guardar(
-
-                            IncidenciaResponsable(
-                                id = 0,
-
-                                empleado =
-                                    if (
-                                        empleado ==
-                                        "Sin empleado relacionado"
-                                    ) {
-                                        ""
-                                    } else {
-                                        empleado
-                                    },
-
-                                sala = sala,
-                                tipo = tipo,
-                                titulo = tipo,
-                                descripcion = descripcion,
-                                estado = "Abierto",
-                                fecha = "23/11/2026",
-                                resolucion = ""
-                            )
-                        )
-                    }
-                },
-
-                modifier =
-                    Modifier.fillMaxWidth()
-            ) {
-
-                Text(
-                    text =
-                        "Guardar incidencia"
-                )
-            }
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
-
-
-            Button(
-                onClick = {
-
-                    cancelar()
-                },
-
-                modifier =
-                    Modifier.fillMaxWidth()
-            ) {
-
-                Text(
-                    text = "Cancelar"
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
-fun tarjetaincidenciaresponsable(
-    incidencia: IncidenciaResponsable,
-    accion: () -> Unit
-) {
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-
-                accion()
-            },
-
-        shape =
-            RoundedCornerShape(18.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.08f
-                    )
-            )
-    ) {
-
-        Column(
-            modifier =
-                Modifier.padding(18.dp)
-        ) {
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-            ) {
-
-                Text(
-                    text =
-                        incidencia.tipo,
-
-                    fontSize = 18.sp,
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    modifier =
-                        Modifier.weight(1f),
-
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-
-
-                Text(
-                    text =
-                        incidencia.estado,
-
-                    fontSize = 13.sp,
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    color =
-                        MaterialTheme.colorScheme.primary
-                )
-            }
-
-
-            Spacer(
-                modifier = Modifier.height(5.dp)
-            )
-
-
-            if (incidencia.empleado.isNotBlank()) {
-
-                Text(
-                    text = incidencia.empleado,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-
-            Text(
-                text =
-                    incidencia.sala,
-
-                fontSize = 14.sp,
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Text(
-                text =
-                    incidencia.fecha,
-
-                fontSize = 13.sp,
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(5.dp)
-            )
-        }
-    }
-}
-
-
-@Composable
-fun detalleincidenciaresponsable(
-    incidencia: IncidenciaResponsable,
-    actualizar: (IncidenciaResponsable) -> Unit,
-    cerrar: () -> Unit
-) {
-
-    var resolucion by remember(incidencia) {
-
-        mutableStateOf(
-            incidencia.resolucion
-        )
-    }
-
-
-    var mostrarResolucion by remember {
-
-        mutableStateOf(false)
-    }
-
-
-    var mensaje by remember {
-
-        mutableStateOf("")
-    }
-
-
-    Card(
-        modifier =
-            Modifier.fillMaxWidth(),
-
-        shape =
-            RoundedCornerShape(20.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.08f
-                    )
-            )
-    ) {
-
-        Column(
-            modifier =
-                Modifier.padding(18.dp)
-        ) {
-
-            Text(
-                text =
-                    "Detalle de incidencia",
-
-                fontSize = 22.sp,
-
-                fontWeight =
-                    FontWeight.Bold,
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
-
-
-            if (incidencia.empleado.isNotBlank()) {
-
-                Text(
-                    text =
-                        "Empleado: ${incidencia.empleado}",
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-
-            Text(
-                text =
-                    "Sala: ${incidencia.sala}",
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Text(
-                text =
-                    "Tipo: ${incidencia.tipo}",
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Text(
-                text =
-                    "Fecha: ${incidencia.fecha}",
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
-
-
-            Text(
-                text =
-                    incidencia.descripcion,
-
-                color =
-                    MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-
-            Text(
-                text =
-                    "Estado: ${incidencia.estado}",
-
-                fontWeight =
-                    FontWeight.Bold,
-
-                color =
-                    MaterialTheme.colorScheme.primary
-            )
-
-
-            if (
-                incidencia.resolucion != ""
-            ) {
-
-                Spacer(
-                    modifier = Modifier.height(12.dp)
-                )
-
-
-                Text(
-                    text = "Resolución",
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-
-
-                Text(
-                    text =
-                        incidencia.resolucion,
-
-                    color =
-                        MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-
-            if (
-                incidencia.estado ==
-                "Abierto"
-            ) {
-
-                Spacer(
-                    modifier = Modifier.height(20.dp)
-                )
-
-
-                Button(
-                    onClick = {
-
-                        actualizar(
-                            incidencia.copy(
-                                estado =
-                                    "En revisión"
-                            )
-                        )
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        text =
-                            "Marcar en revisión"
-                    )
-                }
-            }
-
-
-            if (
-                incidencia.estado !=
-                "Resuelto"
-                &&
-                incidencia.estado !=
-                "Descartado"
-            ) {
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-
-                Button(
-                    onClick = {
-
-                        mostrarResolucion =
-                            true
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        text =
-                            "Resolver incidencia"
-                    )
-                }
-
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-
-                Button(
-                    onClick = {
-
-                        actualizar(
-                            incidencia.copy(
-                                estado =
-                                    "Descartado",
-                                resolucion =
-                                    "Incidencia descartada."
-                            )
-                        )
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        text =
-                            "Descartar incidencia"
-                    )
-                }
-            }
-
-
-            if (
-                mostrarResolucion
-            ) {
-
-                Spacer(
-                    modifier = Modifier.height(15.dp)
-                )
-
-
-                OutlinedTextField(
-                    value =
-                        resolucion,
-
-                    onValueChange = {
-
-                        resolucion = it
-                        mensaje = ""
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    label = {
-                        Text(
-                            "Resolución"
-                        )
-                    },
-
-                    minLines = 3,
-
-                    maxLines = 5
-                )
-
-
-                if (
-                    mensaje != ""
-                ) {
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(10.dp)
-                    )
-
-
-                    Text(
-                        text = mensaje,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            MaterialTheme.colorScheme.error
-                    )
-                }
-
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-
-                Button(
-                    onClick = {
-
-                        if (
-                            resolucion.isBlank()
-                        ) {
-
-                            mensaje =
-                                "Ingresa la resolución"
-
-                        } else {
-
-                            actualizar(
-                                incidencia.copy(
-                                    estado =
-                                        "Resuelto",
-                                    resolucion =
-                                        resolucion
+                    scope.launch {
+                        try {
+                            val resultado = peticion { token ->
+                                RetrofitClient.api.crearIncidente(
+                                    token,
+                                    IncidenteAlta(
+                                        id,
+                                        titulo.trim(),
+                                        descripcion.trim()
+                                    )
                                 )
-                            )
+                            }
 
-                            mostrarResolucion =
-                                false
+                            if (resultado.exito) {
+                                completar()
+                            } else {
+                                mensaje = resultado.mensaje
+                            }
+                        } finally {
+                            guardando = false
                         }
-                    },
-
-                    modifier =
-                        Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        text =
-                            "Confirmar resolución"
-                    )
+                    }
                 }
+            ) {
+                Text(
+                    if (guardando) "Guardando..."
+                    else "Guardar incidencia"
+                )
             }
 
-
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
-
-
-            Button(
-                onClick = {
-
-                    cerrar()
-                },
-
-                modifier =
-                    Modifier.fillMaxWidth()
+            TextButton(
+                enabled = !guardando,
+                onClick = cancelar
             ) {
+                Text("Cancelar")
+            }
 
-                Text(
-                    text = "Cerrar"
-                )
+            if (mensaje.isNotBlank()) {
+                Text(mensaje, color = MaterialTheme.colorScheme.error)
             }
         }
     }
 }
 
-
 @Composable
-fun selectorincidencia(
-    titulo: String,
-    valor: String,
-    opciones: List<String>,
-    seleccionar: (String) -> Unit
+fun GestionSolicitudes(
+    resolver: Boolean,
+    responsable: Boolean,
+    verPersonal: Boolean
 ) {
-
-    var mostrarMenu by remember {
-
-        mutableStateOf(false)
+    val solicitudes = rememberConsulta {
+        consultarPaginas(RetrofitClient.api::obtenerSolicitudes)
     }
 
+    val tipos = rememberConsulta {
+        peticion { token ->
+            RetrofitClient.api.obtenerTiposSolicitud(token)
+        }
+    }
 
-    Column {
+    val personal = rememberDatosPersonal(verPersonal)
+    val scope = rememberCoroutineScope()
 
-        Text(
-            text = titulo,
+    var seleccionado by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+    var comentario by rememberSaveable { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
 
-            fontSize = 14.sp,
+    ContenidoConsulta(solicitudes) { lista ->
+        if (lista.isEmpty()) {
+            Text("No hay solicitudes registradas")
+        }
 
-            fontWeight =
-                FontWeight.Bold,
+        lista.forEach { solicitud ->
+            val empleado = personal.personal.orEmpty().find {
+                it.id == solicitud.usuarioId
+            }
 
-            color =
-                MaterialTheme.colorScheme.onBackground
-        )
-
-
-        Spacer(
-            modifier = Modifier.height(5.dp)
-        )
-
-
-        Button(
-            onClick = {
-
-                mostrarMenu =
-                    true
-            },
-
-            modifier =
-                Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                text =
-                    "$valor ▼"
+            TarjetaSolicitud(
+                solicitud = solicitud,
+                tipos = tipos.datos.orEmpty(),
+                empleado = empleado?.let {
+                    "${it.nombre} ${it.apellido}"
+                } ?: "Usuario ${solicitud.usuarioId}"
             )
-        }
 
+            val tipo = tipos.datos.orEmpty().find {
+                it.id == solicitud.tipoSolicitudId
+            }?.nombre
 
-        DropdownMenu(
-            expanded =
-                mostrarMenu,
+            val puedeResolver = resolver && (
+                    responsable || tipo in listOf(
+                        "salida_anticipada",
+                        "aclaracion_retraso",
+                        "cambio_turno"
+                    )
+                    )
 
-            onDismissRequest = {
+            if (puedeResolver && solicitud.estatus == "pendiente") {
+                if (seleccionado == solicitud.id) {
+                    OutlinedTextField(
+                        value = comentario,
+                        onValueChange = { comentario = it },
+                        label = { Text("Comentario de resolución") },
+                        enabled = !guardando,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                mostrarMenu =
-                    false
-            }
-        ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            true to "Aprobar",
+                            false to "Rechazar"
+                        ).forEach { (aprobar, etiqueta) ->
+                            Button(
+                                enabled = !guardando &&
+                                        comentario.isNotBlank(),
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    guardando = true
+                                    mensaje = ""
 
-            opciones.forEach { opcion ->
+                                    scope.launch {
+                                        try {
+                                            val datos = SolicitudResolucion(
+                                                comentario.trim()
+                                            )
 
-                DropdownMenuItem(
-                    text = {
+                                            val resultado = peticion { token ->
+                                                if (aprobar) {
+                                                    RetrofitClient.api.aprobarSolicitud(
+                                                        token, solicitud.id, datos
+                                                    )
+                                                } else {
+                                                    RetrofitClient.api.rechazarSolicitud(
+                                                        token, solicitud.id, datos
+                                                    )
+                                                }
+                                            }
 
-                        Text(
-                            opcion
-                        )
-                    },
-
-                    onClick = {
-
-                        seleccionar(
-                            opcion
-                        )
-
-                        mostrarMenu =
-                            false
+                                            if (resultado.exito) {
+                                                seleccionado = null
+                                                comentario = ""
+                                                solicitudes.reintentar()
+                                            } else {
+                                                mensaje = resultado.mensaje
+                                            }
+                                        } finally {
+                                            guardando = false
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(etiqueta)
+                            }
+                        }
                     }
-                )
+
+                    TextButton(
+                        enabled = !guardando,
+                        onClick = { seleccionado = null }
+                    ) {
+                        Text("Cancelar")
+                    }
+                } else {
+                    TextButton(
+                        enabled = !guardando,
+                        onClick = {
+                            seleccionado = solicitud.id
+                            comentario = ""
+                        }
+                    ) {
+                        Text("Resolver solicitud")
+                    }
+                }
             }
         }
+    }
+
+    if (mensaje.isNotBlank()) {
+        Text(mensaje, color = MaterialTheme.colorScheme.error)
     }
 }

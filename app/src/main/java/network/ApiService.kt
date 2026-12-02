@@ -18,9 +18,15 @@ import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import com.example.staffnest.model.EstanciaApi
+import com.example.staffnest.model.IncidenteAlta
+import com.example.staffnest.model.IncidenteApi
+import com.example.staffnest.model.IncidenteEstado
 import com.example.staffnest.model.OpcionCatalogo
 import com.example.staffnest.model.PersonalApi
 import com.example.staffnest.model.SalaApi
+import com.example.staffnest.model.SolicitudAlta
+import com.example.staffnest.model.SolicitudApi
+import com.example.staffnest.model.SolicitudResolucion
 import com.example.staffnest.model.TurnoAlta
 import com.example.staffnest.model.TurnoApi
 import com.example.staffnest.model.UsuarioAlta
@@ -178,5 +184,62 @@ interface ApiService {
         @Path("asistencia_id") asistenciaId: Int,
         @Body datos: DatosMarca
     ): Response<AsistenciaApi>
+
+    @GET("api/v1/catalogos/tipos-incidente")
+    suspend fun obtenerTiposIncidente(
+        @Header("Authorization") token: String
+    ): Response<List<OpcionCatalogo>>
+
+    @GET("api/v1/catalogos/tipos-solicitud")
+    suspend fun obtenerTiposSolicitud(
+        @Header("Authorization") token: String
+    ): Response<List<OpcionCatalogo>>
+
+    @GET("api/v1/incidentes")
+    suspend fun obtenerIncidentes(
+        @Header("Authorization") token: String,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<IncidenteApi>>
+
+    @POST("api/v1/incidentes")
+    suspend fun crearIncidente(
+        @Header("Authorization") token: String,
+        @Body datos: IncidenteAlta
+    ): Response<IncidenteApi>
+
+    @PATCH("api/v1/incidentes/{incidente_id}/estado")
+    suspend fun cambiarEstadoIncidente(
+        @Header("Authorization") token: String,
+        @Path("incidente_id") incidenteId: String,
+        @Body datos: IncidenteEstado
+    ): Response<IncidenteApi>
+
+    @GET("api/v1/solicitudes")
+    suspend fun obtenerSolicitudes(
+        @Header("Authorization") token: String,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<SolicitudApi>>
+
+    @POST("api/v1/solicitudes")
+    suspend fun crearSolicitud(
+        @Header("Authorization") token: String,
+        @Body datos: SolicitudAlta
+    ): Response<SolicitudApi>
+
+    @POST("api/v1/solicitudes/{solicitud_id}/aprobar")
+    suspend fun aprobarSolicitud(
+        @Header("Authorization") token: String,
+        @Path("solicitud_id") solicitudId: String,
+        @Body datos: SolicitudResolucion
+    ): Response<SolicitudApi>
+
+    @POST("api/v1/solicitudes/{solicitud_id}/rechazar")
+    suspend fun rechazarSolicitud(
+        @Header("Authorization") token: String,
+        @Path("solicitud_id") solicitudId: String,
+        @Body datos: SolicitudResolucion
+    ): Response<SolicitudApi>
 
 }

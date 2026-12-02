@@ -1,4 +1,4 @@
-package com.example.staffnest.screens
+/*package com.example.staffnest.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -1101,5 +1101,442 @@ fun horavalida(
     ) {
 
         false
+    }
+}*/
+package com.example.staffnest.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.staffnest.model.OpcionCatalogo
+import com.example.staffnest.model.SolicitudAlta
+import com.example.staffnest.model.SolicitudApi
+import com.example.staffnest.network.DatosConsulta
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.consultarPaginas
+import com.example.staffnest.network.fechaActual
+import com.example.staffnest.network.formatearFechaHora
+import com.example.staffnest.network.nombreCatalogo
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberConsulta
+import com.example.staffnest.network.rememberDatosAsistencias
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+@Composable
+fun SolicitudesEmpleado() {
+    val solicitudes = rememberConsulta {
+        consultarPaginas(RetrofitClient.api::obtenerSolicitudes)
+    }
+
+    val tipos = rememberConsulta {
+        peticion { token ->
+            RetrofitClient.api.obtenerTiposSolicitud(token)
+        }
+    }
+
+    var mostrarFormulario by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        Text(
+            "Solicitudes",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        ContenidoConsulta(tipos) { catalogo ->
+            if (mostrarFormulario) {
+                FormularioSolicitud(
+                    tipos = catalogo.filter {
+                        it.nombre in listOf(
+                            "permiso",
+                            "vacaciones",
+                            "salida_anticipada",
+                            "aclaracion_retraso"
+                        )
+                    },
+                    cancelar = { mostrarFormulario = false },
+                    completar = {
+                        mostrarFormulario = false
+                        solicitudes.reintentar()
+                    }
+                )
+            } else {
+                Button(
+                    onClick = { mostrarFormulario = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Nueva solicitud")
+                }
+            }
+        }
+
+        Text(
+            "Mis solicitudes",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        ContenidoConsulta(solicitudes) { lista ->
+            if (lista.isEmpty()) {
+                Text("No hay solicitudes registradas.")
+            }
+
+            lista.forEach { solicitud ->
+                TarjetaSolicitud(
+                    solicitud,
+                    tipos.datos.orEmpty()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FormularioSolicitud(
+    tipos: List<OpcionCatalogo>,
+    cancelar: () -> Unit,
+    completar: () -> Unit
+) {
+    val usuario = SesionActual.usuario ?: return
+    val asistencias = rememberDatosAsistencias(usuario.id)
+    val scope = rememberCoroutineScope()
+
+    var tipoId by rememberSaveable {
+        mutableStateOf<Int?>(null)
+    }
+    var asistenciaId by rememberSaveable {
+        mutableStateOf<Int?>(null)
+    }
+    var motivo by rememberSaveable { mutableStateOf("") }
+    var inicio by rememberSaveable {
+        mutableStateOf(fechaActual().toString())
+    }
+    var fin by rememberSaveable {
+        mutableStateOf(fechaActual().toString())
+    }
+    var salida by rememberSaveable { mutableStateOf("") }
+
+    var guardando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+
+    val tipo = tipos.find { it.id == tipoId }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SelectorPersonal(
+                titulo = tipo?.let {
+                    nombreCatalogo(it.nombre)
+                } ?: "Tipo de solicitud",
+                opciones = tipos.map {
+                    nombreCatalogo(it.nombre)
+                },
+                habilitado = !guardando,
+                seleccionar = { opcion ->
+                    tipoId = tipos.find {
+                        nombreCatalogo(it.nombre) == opcion
+                    }?.id
+
+                    asistenciaId = null
+                    mensaje = ""
+                }
+            )
+
+            if (tipo?.nombre in listOf("permiso", "vacaciones")) {
+                OutlinedTextField(
+                    value = inicio,
+                    onValueChange = { inicio = it },
+                    label = { Text("Inicio (AAAA-MM-DD)") },
+                    enabled = !guardando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = fin,
+                    onValueChange = { fin = it },
+                    label = { Text("Fin (AAAA-MM-DD)") },
+                    enabled = !guardando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (tipo?.nombre in listOf(
+                    "salida_anticipada",
+                    "aclaracion_retraso"
+                )
+            ) {
+                val opciones = asistencias.asistencias.orEmpty()
+                    .filter {
+                        if (tipo?.nombre == "aclaracion_retraso") {
+                            it.estatusEntrada == "entrada_tardia"
+                        } else {
+                            it.salida == null &&
+                                    Instant.parse(it.finProgramado)
+                                        .isAfter(Instant.now())
+                        }
+                    }
+
+                val etiquetas = opciones.map {
+                    "${it.id} - ${it.nombreTurno} - " +
+                            formatearFechaHora(it.inicioProgramado)
+                }
+
+                SelectorPersonal(
+                    titulo = "Asistencia: ${asistenciaId ?: "Seleccionar"}",
+                    opciones = etiquetas,
+                    habilitado = !guardando,
+                    seleccionar = {
+                        asistenciaId = it.substringBefore(" - ").toIntOrNull()
+                    }
+                )
+
+                if (opciones.isEmpty()) {
+                    Text("No hay asistencias disponibles para esta solicitud.")
+                }
+
+                if (tipo?.nombre == "salida_anticipada") {
+                    OutlinedTextField(
+                        value = salida,
+                        onValueChange = { salida = it },
+                        label = { Text("Salida (AAAA-MM-DD HH:mm)") },
+                        enabled = !guardando,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = motivo,
+                onValueChange = { motivo = it },
+                label = { Text("Motivo") },
+                enabled = !guardando,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Button(
+                enabled = !guardando &&
+                        tipo != null && motivo.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val detalles = mutableMapOf<String, Any>(
+                        "version" to 1
+                    )
+
+                    when (tipo?.nombre) {
+                        "permiso", "vacaciones" -> {
+                            val fechaInicio = runCatching {
+                                LocalDate.parse(inicio)
+                            }.getOrNull()
+
+                            val fechaFin = runCatching {
+                                LocalDate.parse(fin)
+                            }.getOrNull()
+
+                            if (fechaInicio == null ||
+                                fechaFin == null ||
+                                fechaInicio < fechaActual() ||
+                                fechaFin < fechaInicio
+                            ) {
+                                mensaje = "Periodo inválido"
+                                return@Button
+                            }
+
+                            detalles["fecha_inicio"] = inicio
+                            detalles["fecha_fin"] = fin
+                        }
+
+                        "aclaracion_retraso" -> {
+                            val id = asistenciaId
+
+                            if (id == null) {
+                                mensaje = "Selecciona una asistencia."
+                                return@Button
+                            }
+
+                            detalles["asistencia_id"] = id
+                            detalles["modalidad"] = "justificacion."
+                        }
+
+                        "salida_anticipada" -> {
+                            val id = asistenciaId
+
+                            val fechaSalida = runCatching {
+                                LocalDateTime.parse(
+                                    salida.replace(" ", "T")
+                                ).atZone(
+                                    ZoneId.of("America/Monterrey")
+                                ).toInstant()
+                            }.getOrNull()
+
+                            if (id == null || fechaSalida == null) {
+                                mensaje = "Asistencia u hora inválida."
+                                return@Button
+                            }
+
+                            detalles["asistencia_id"] = id
+                            detalles["salida_solicitada"] =
+                                fechaSalida.toString()
+                        }
+
+                        else -> return@Button
+                    }
+
+                    val id = tipoId ?: return@Button
+
+                    guardando = true
+                    mensaje = ""
+
+                    scope.launch {
+                        try {
+                            val resultado = peticion { token ->
+                                RetrofitClient.api.crearSolicitud(
+                                    token,
+                                    SolicitudAlta(
+                                        id, motivo.trim(), detalles
+                                    )
+                                )
+                            }
+
+                            if (resultado.exito) {
+                                completar()
+                            } else {
+                                mensaje = resultado.mensaje
+                            }
+                        } finally {
+                            guardando = false
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    if (guardando) "Enviando..."
+                    else "Enviar solicitud"
+                )
+            }
+
+            TextButton(
+                enabled = !guardando,
+                onClick = cancelar
+            ) {
+                Text("Cancelar")
+            }
+
+            if (mensaje.isNotBlank()) {
+                Text(mensaje, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+
+@Composable
+fun TarjetaSolicitud(
+    solicitud: SolicitudApi,
+    tipos: List<OpcionCatalogo>,
+    empleado: String? = null
+) {
+    val tipo = tipos.find {
+        it.id == solicitud.tipoSolicitudId
+    }?.nombre
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                nombreCatalogo(tipo ?: "Solicitud"),
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+
+            if (empleado != null) {
+                Text("Empleado: $empleado")
+            }
+
+            Text("Estado: ${nombreCatalogo(solicitud.estatus)}")
+            Text(formatearFechaHora(solicitud.creadaEn))
+            Text(solicitud.motivo)
+
+            solicitud.detalles["fecha_inicio"]?.let {
+                Text("Inicio: $it")
+            }
+
+            solicitud.detalles["fecha_fin"]?.let {
+                Text("Fin: $it")
+            }
+
+            solicitud.detalles["salida_solicitada"]?.let {
+                Text("Salida solicitada: ${formatearFechaHora(it.toString())}")
+            }
+
+            solicitud.comentarioResolucion?.let {
+                Text("Resolución: $it")
+            }
+        }
+    }
+}
+
+@Composable
+fun <T> ContenidoConsulta(
+    consulta: DatosConsulta<T>,
+    contenido: @Composable (T) -> Unit
+) {
+    val datos = consulta.datos
+
+    when {
+        consulta.cargando -> CircularProgressIndicator()
+
+        datos == null -> {
+            Text(consulta.mensaje)
+
+            Button(onClick = consulta.reintentar) {
+                Text("Reintentar")
+            }
+        }
+
+        else -> {
+            contenido(datos)
+
+            TextButton(onClick = consulta.reintentar) {
+                Text("Actualizar")
+            }
+        }
     }
 }
