@@ -184,7 +184,7 @@ fun Responsable(
             composable(
                 RutaResponsable.Asistencia.ruta
             ) {
-                asistenciaresponsable(
+                AsistenciaResponsable(
                     regresar = {
                         nav.popBackStack()
                     }

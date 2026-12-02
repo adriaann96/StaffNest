@@ -102,8 +102,7 @@ fun Asistente(
     val gestionarPersonal = "personal.ver" in claves
     val gestionarHorarios = "turno_template.ver" in claves
     val gestionarIncidencias = "incidente.ver" in claves
-    val registrarAsistencia = "asistencia.ver" in claves &&
-            "asistencia.registrar" in claves
+    val registrarAsistencia = "codigo_asistencia.ver" in claves
 
     Scaffold(
         topBar = {
@@ -240,7 +239,7 @@ fun Asistente(
                 RutaAsistente.Asistencia.ruta
             ) {
                 if (registrarAsistencia) {
-                    asistenciaresponsable(
+                    AsistenciaResponsable(
                         regresar = {
                             nav.popBackStack()
                         }

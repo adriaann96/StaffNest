@@ -62,3 +62,17 @@ data class AsistenciaAlta(
     @SerializedName("turno_template_id")
     val turnoTemplateId: Int
 )
+
+class DatosMarca(
+    val codigo: String,
+    val latitud: Double,
+    val longitud: Double
+)
+
+class CodigoVigente(
+    val codigo: String,
+    @SerializedName("valido_desde")
+    val validoDesde: String,
+    @SerializedName("valido_hasta")
+    val validoHasta: String
+)

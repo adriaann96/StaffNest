@@ -13,7 +13,7 @@ import com.example.staffnest.model.Perfil
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
 import com.example.staffnest.screens.Asistente
-import com.example.staffnest.screens.empleado
+import com.example.staffnest.screens.Empleado
 import com.example.staffnest.screens.login
 import com.example.staffnest.screens.presidencia
 import com.example.staffnest.screens.Responsable
@@ -94,7 +94,7 @@ fun Navegacion() {
 
         composable(Ruta.Empleado.ruta) {
             ValidarSesion(nav, "empleado") {
-                empleado(cerrarsesion = cerrar)
+                Empleado(cerrarsesion = cerrar)
             }
         }
     }

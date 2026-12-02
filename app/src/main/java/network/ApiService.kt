@@ -3,6 +3,8 @@ package com.example.staffnest.network
 import com.example.staffnest.model.AltaRespuesta
 import com.example.staffnest.model.AsistenciaAlta
 import com.example.staffnest.model.AsistenciaApi
+import com.example.staffnest.model.CodigoVigente
+import com.example.staffnest.model.DatosMarca
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.model.TokenSesion
@@ -155,6 +157,26 @@ interface ApiService {
     suspend fun programarAsistencia(
         @Header("Authorization") token: String,
         @Body datos: AsistenciaAlta
+    ): Response<AsistenciaApi>
+
+    @GET("api/v1/estancias/{estancia_id}/codigo-asistencia")
+    suspend fun obtenerCodigoAsistencia(
+        @Header("Authorization") token: String,
+        @Path("estancia_id") estanciaId: Int
+    ): Response<CodigoVigente>
+
+    @POST("api/v1/asistencias/{asistencia_id}/entrada")
+    suspend fun registrarEntrada(
+        @Header("Authorization") token: String,
+        @Path("asistencia_id") asistenciaId: Int,
+        @Body datos: DatosMarca
+    ): Response<AsistenciaApi>
+
+    @POST("api/v1/asistencias/{asistencia_id}/salida")
+    suspend fun registrarSalida(
+        @Header("Authorization") token: String,
+        @Path("asistencia_id") asistenciaId: Int,
+        @Body datos: DatosMarca
     ): Response<AsistenciaApi>
 
 }

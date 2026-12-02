@@ -1,9 +1,9 @@
 package com.example.staffnest.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,24 +11,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,12 +42,22 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.staffnest.components.barrasuperior
 import com.example.staffnest.components.botonmenu
+import com.example.staffnest.model.DatosMarca
 import com.example.staffnest.navigation.RutaEmpleado
+import com.example.staffnest.network.RetrofitClient
+import com.example.staffnest.network.SesionActual
+import com.example.staffnest.network.formatearFechaHora
+import com.example.staffnest.network.obtenerUbicacion
+import com.example.staffnest.network.peticion
+import com.example.staffnest.network.rememberDatosAsistencias
+import com.example.staffnest.network.tieneUbicacionPrecisa
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.launch
+import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+
 @Composable
-fun empleado(
+fun Empleado(
     cerrarsesion: () -> Unit
 ) {
 
@@ -129,7 +142,7 @@ fun empleado(
             composable(
                 RutaEmpleado.Registro.ruta
             ) {
-                registroempleado()
+                RegistroEmpleado()
             }
 
             composable(
@@ -170,49 +183,52 @@ fun empleado(
 
 
 @Composable
-fun registroempleado() {
+fun RegistroEmpleado() {
+    val usuario = SesionActual.usuario ?: return
+    val datos = rememberDatosAsistencias(usuario.id)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    var entradaRegistrada by remember {
-        mutableStateOf(false)
-    }
-    var salidaRegistrada by remember {
-        mutableStateOf(false)
-    }
-    var mostrarEntrada by remember {
-        mutableStateOf(false)
-    }
-    var mostrarSalida by remember {
-        mutableStateOf(false)
-    }
-    var codigo by remember {
-        mutableStateOf("")
-    }
-    var segundos by remember {
-        mutableStateOf(60)
-    }
-    var mensaje by remember {
-        mutableStateOf("")
-    }
+    var codigo by remember { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+    var mostrarCodigo by rememberSaveable { mutableStateOf(false) }
+    var ahora by remember { mutableStateOf(Instant.now()) }
 
-    // Códigos de prueba por ahora
-    val codigoEntrada = "12345"
-    val codigoSalida = "67890"
-
-    LaunchedEffect(
-        mostrarEntrada,
-        mostrarSalida
-    ) {
-
-        if (mostrarEntrada || mostrarSalida) {
-            segundos = 60
-            while (segundos > 0) {
-                delay(1000)
-                segundos--
-            }
-            codigo = ""
-            mensaje = "El código expiró. Solicita un nuevo código."
-            segundos = 60
+    LaunchedEffect(Unit) {
+        while (true) {
+            ahora = Instant.now()
+            delay(1.seconds)
         }
+    }
+
+    val solicitarUbicacion = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permisos ->
+        mensaje = if (
+            permisos[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        ) {
+            "Ubicación autorizada. Confirma nuevamente."
+        } else {
+            "Se requiere permiso de ubicación."
+        }
+    }
+
+    val asistencias = datos.asistencias.orEmpty()
+
+    val asistencia = asistencias.firstOrNull {
+        val entrada = it.entrada
+        val fin = Instant.parse(it.finProgramado)
+
+        entrada != null && it.salida == null &&
+                !ahora.isAfter(fin.plusSeconds(7200))
+    } ?: asistencias.firstOrNull {
+        val inicio = Instant.parse(it.inicioProgramado)
+        val fin = Instant.parse(it.finProgramado)
+
+        it.entrada == null &&
+                !ahora.isBefore(inicio.minusSeconds(1800)) &&
+                !ahora.isAfter(fin)
     }
 
     Column(
@@ -221,290 +237,171 @@ fun registroempleado() {
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-
         Text(
-            text = "Registro",
+            "Registro",
             fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
+            fontWeight = FontWeight.Bold
         )
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
+        Spacer(modifier = Modifier.height(20.dp))
 
+        when {
+            datos.cargando -> CircularProgressIndicator()
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-
-                Text(
-                    text = "Registro de asistencia",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-                Text(
-                    text =
-                        if (entradaRegistrada) {
-                            "Entrada registrada"
-                        } else {
-                            "Entrada pendiente"
-                        },
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(
-                    modifier = Modifier.height(5.dp)
-                )
-
-                Text(
-                    text =
-                        if (salidaRegistrada) {
-                            "Salida registrada"
-                        } else {
-                            "Salida pendiente"
-                        },
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+            datos.mensaje.isNotBlank() -> {
+                Text(datos.mensaje)
+                Button(onClick = datos.reintentar) {
+                    Text("Reintentar")
+                }
             }
-        }
 
+            asistencia == null -> {
+                Text("No hay una asistencia disponible para registrar.")
 
-        Spacer(
-            modifier = Modifier.height(25.dp)
-        )
+                Button(onClick = datos.reintentar) {
+                    Text("Actualizar")
+                }
+            }
 
+            else -> {
+                val registrarEntrada = asistencia.entrada == null
 
-        Button(
-            onClick = {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            asistencia.nombreTurno,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                mostrarEntrada = true
-                mostrarSalida = false
-
-                codigo = ""
-                mensaje = ""
-                segundos = 60
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !entradaRegistrada
-        ) {
-
-            Text("Registrar entrada")
-        }
-
-
-        Spacer(
-            modifier = Modifier.height(15.dp)
-        )
-
-
-        Button(
-            onClick = {
-
-                mostrarSalida = true
-                mostrarEntrada = false
-
-                codigo = ""
-                mensaje = ""
-                segundos = 60
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = entradaRegistrada && !salidaRegistrada
-        ) {
-
-            Text("Registrar salida")
-        }
-
-
-        if (mostrarEntrada || mostrarSalida) {
-
-            Spacer(
-                modifier = Modifier.height(30.dp)
-            )
-
-
-            Text(
-                text =
-                    if (mostrarEntrada) {
-                        "Código de entrada"
-                    } else {
-                        "Código de salida"
-                    },
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
-
-
-            Text(
-                text = "Ingresa el código de 5 dígitos",
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
-
-
-            BasicTextField(
-                value = codigo,
-                onValueChange = {
-
-                    if (
-                        it.length <= 5 &&
-                        it.all { caracter ->
-                            caracter.isDigit()
-                        }
-                    ) {
-
-                        codigo = it
-                        mensaje = ""
-                    }
-                },
-
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-
-                modifier = Modifier.fillMaxWidth(),
-
-                decorationBox = {
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-
-                        for (i in 0..4) {
-
-                            Box(
-                                modifier = Modifier
-                                    .size(50.dp)
-                                    .border(
-                                        width = 1.dp,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        shape = RoundedCornerShape(10.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-
-                                Text(
-                                    text =
-                                        if (i < codigo.length) {
-                                            codigo[i].toString()
-                                        } else {
-                                            ""
-                                        },
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                            }
-                        }
+                        Text(
+                            "Inicio: ${formatearFechaHora(asistencia.inicioProgramado)}"
+                        )
+                        Text(
+                            "Fin: ${formatearFechaHora(asistencia.finProgramado)}"
+                        )
+                        Text(
+                            "Entrada: ${formatearFechaHora(asistencia.entrada)}"
+                        )
+                        Text(
+                            "Salida: ${formatearFechaHora(asistencia.salida)}"
+                        )
                     }
                 }
-            )
 
+                Spacer(modifier = Modifier.height(20.dp))
 
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
+                if (!mostrarCodigo) {
+                    Button(
+                        onClick = { mostrarCodigo = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (registrarEntrada) "Registrar entrada"
+                            else "Registrar salida"
+                        )
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = codigo,
+                        onValueChange = {
+                            if (it.length <= 5 &&
+                                it.all { caracter -> caracter in '0'..'9' }
+                            ) {
+                                codigo = it
+                            }
+                        },
+                        label = { Text("Código de asistencia") },
+                        enabled = !guardando,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
+                    Button(
+                        enabled = !guardando && codigo.length == 5,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (!tieneUbicacionPrecisa(context)) {
+                                solicitarUbicacion.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            } else {
+                                guardando = true
+                                mensaje = "Consultando ubicación..."
 
-            Text(
-                text = "Tiempo restante: 00:${segundos.toString().padStart(2, '0')}",
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+                                scope.launch {
+                                    try {
+                                        val ubicacion = obtenerUbicacion(context)
 
+                                        if (ubicacion == null) {
+                                            mensaje = "No fue posible obtener tu ubicación. Activa el GPS."
+                                        } else {
+                                            val marca = DatosMarca(
+                                                codigo,
+                                                ubicacion.latitude,
+                                                ubicacion.longitude
+                                            )
 
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
+                                            val resultado = peticion { token ->
+                                                if (registrarEntrada) {
+                                                    RetrofitClient.api.registrarEntrada(
+                                                        token, asistencia.id, marca
+                                                    )
+                                                } else {
+                                                    RetrofitClient.api.registrarSalida(
+                                                        token, asistencia.id, marca
+                                                    )
+                                                }
+                                            }
 
+                                            if (resultado.exito) {
+                                                mensaje = if (registrarEntrada) {
+                                                    "Entrada registrada correctamente."
+                                                } else {
+                                                    "Salida registrada correctamente."
+                                                }
 
-            Button(
-                onClick = {
-
-                    if (mostrarEntrada) {
-
-                        if (codigo == codigoEntrada) {
-
-                            entradaRegistrada = true
-
-                            mostrarEntrada = false
-
-                            codigo = ""
-
-                            mensaje = "Entrada registrada correctamente"
-
-                        } else {
-
-                            mensaje = "Código incorrecto"
+                                                codigo = ""
+                                                mostrarCodigo = false
+                                                datos.reintentar()
+                                            } else {
+                                                mensaje = resultado.mensaje
+                                            }
+                                        }
+                                    } finally {
+                                        guardando = false
+                                    }
+                                }
+                            }
                         }
+                    ) {
+                        Text(
+                            if (guardando) "Registrando..."
+                            else "Confirmar código"
+                        )
                     }
 
-
-                    if (mostrarSalida) {
-
-                        if (codigo == codigoSalida) {
-
-                            salidaRegistrada = true
-
-                            mostrarSalida = false
-
+                    TextButton(
+                        enabled = !guardando,
+                        onClick = {
                             codigo = ""
-
-                            mensaje = "Salida registrada correctamente"
-
-                        } else {
-
-                            mensaje = "Código incorrecto"
+                            mostrarCodigo = false
                         }
+                    ) {
+                        Text("Cancelar")
                     }
-                },
-
-                modifier = Modifier.fillMaxWidth(),
-
-                enabled = codigo.length == 5
-            ) {
-
-                Text("Confirmar código")
+                }
             }
         }
 
-
-        if (mensaje.isNotEmpty()) {
-
-            Spacer(
-                modifier = Modifier.height(15.dp)
-            )
-
-            Text(
-                text = mensaje,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+        if (mensaje.isNotBlank()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(mensaje)
         }
     }
 }
