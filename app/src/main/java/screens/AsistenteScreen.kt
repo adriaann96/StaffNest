@@ -220,7 +220,7 @@ fun Asistente(
                 RutaAsistente.Horarios.ruta
             ) {
                 if (gestionarHorarios) {
-                    horariosresponsable()
+                    HorariosResponsable(permisos = claves)
                 } else {
                     pantallavacia("Acceso no autorizado.")
                 }

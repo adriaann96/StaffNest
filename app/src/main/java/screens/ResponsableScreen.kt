@@ -172,7 +172,7 @@ fun Responsable(
             composable(
                 RutaResponsable.Horarios.ruta
             ) {
-                horariosresponsable()
+                HorariosResponsable()
             }
 
             composable(

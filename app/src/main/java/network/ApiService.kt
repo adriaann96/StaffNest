@@ -1,6 +1,8 @@
 package com.example.staffnest.network
 
 import com.example.staffnest.model.AltaRespuesta
+import com.example.staffnest.model.AsistenciaAlta
+import com.example.staffnest.model.AsistenciaApi
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.model.TokenSesion
@@ -17,6 +19,8 @@ import com.example.staffnest.model.EstanciaApi
 import com.example.staffnest.model.OpcionCatalogo
 import com.example.staffnest.model.PersonalApi
 import com.example.staffnest.model.SalaApi
+import com.example.staffnest.model.TurnoAlta
+import com.example.staffnest.model.TurnoApi
 import com.example.staffnest.model.UsuarioAlta
 import com.example.staffnest.model.UsuarioApi
 import com.example.staffnest.model.UsuarioBaja
@@ -114,5 +118,43 @@ interface ApiService {
     suspend fun obtenerTiposPersonal(
         @Header("Authorization") token: String
     ): Response<List<OpcionCatalogo>>
+
+    @GET("api/v1/turno-templates")
+    suspend fun obtenerTurnos(
+        @Header("Authorization") token: String
+    ): Response<List<TurnoApi>>
+
+    @POST("api/v1/turno-templates")
+    suspend fun crearTurno(
+        @Header("Authorization") token: String,
+        @Body datos: TurnoAlta
+    ): Response<TurnoApi>
+
+    @PATCH("api/v1/turno-templates/{plantilla_id}")
+    suspend fun editarTurno(
+        @Header("Authorization") token: String,
+        @Path("plantilla_id") plantillaId: Int,
+        @Body datos: TurnoAlta
+    ): Response<TurnoApi>
+
+    @DELETE("api/v1/turno-templates/{plantilla_id}")
+    suspend fun eliminarTurno(
+        @Header("Authorization") token: String,
+        @Path("plantilla_id") plantillaId: Int
+    ): Response<Unit>
+
+    @GET("api/v1/asistencias")
+    suspend fun obtenerAsistencias(
+        @Header("Authorization") token: String,
+        @Query("usuario_id") usuarioId: Int? = null,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<AsistenciaApi>>
+
+    @POST("api/v1/asistencias")
+    suspend fun programarAsistencia(
+        @Header("Authorization") token: String,
+        @Body datos: AsistenciaAlta
+    ): Response<AsistenciaApi>
 
 }
