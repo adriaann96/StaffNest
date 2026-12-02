@@ -25,12 +25,12 @@ import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.fechaActual
 import com.example.staffnest.network.fechaLocal
 import com.example.staffnest.network.formatearFechaHora
-import com.example.staffnest.network.rememberDatosAsistencias
+import com.example.staffnest.network.rememberHorarioLocal
 
 @Composable
 fun HorarioEmpleado() {
     val usuario = SesionActual.usuario ?: return
-    val datos = rememberDatosAsistencias(usuario.id)
+    val datos = rememberHorarioLocal()
     val hoy = fechaActual()
 
     Column(
@@ -46,6 +46,17 @@ fun HorarioEmpleado() {
             fontWeight = FontWeight.Bold
         )
 
+        if (datos.desdeCache) {
+            Text(
+                datos.mensaje,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+        } else if (datos.asistencias != null && datos.mensaje.isNotBlank()) {
+            Text(datos.mensaje)
+        }
+
         ContenidoAsistencias(datos) { asistencias ->
             val horarios = asistencias.filter {
                 fechaLocal(it.finProgramado) >= hoy
@@ -58,7 +69,8 @@ fun HorarioEmpleado() {
             horarios.forEach { asistencia ->
                 TarjetaHorarioEmpleado(asistencia)
 
-                if (fechaLocal(asistencia.inicioProgramado) == hoy ||
+                if (!datos.desdeCache &&
+                    fechaLocal(asistencia.inicioProgramado) == hoy ||
                         fechaLocal(asistencia.finProgramado) == hoy
                 ) {
                     key(asistencia.id) {
@@ -68,7 +80,9 @@ fun HorarioEmpleado() {
             }
         }
 
-        TareasDiarias()
+        if (!datos.desdeCache) {
+            TareasDiarias()
+        }
     }
 }
 

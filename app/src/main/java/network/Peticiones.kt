@@ -7,7 +7,8 @@ import java.io.IOException
 class ResultadoPeticion<T>(
     val datos: T? = null,
     val mensaje: String = "",
-    val exito: Boolean = false
+    val exito: Boolean = false,
+    val sinConexion: Boolean = false
 )
 
 suspend fun <T> peticion(
@@ -50,7 +51,10 @@ suspend fun <T> peticion(
     } catch (e: CancellationException) {
         throw e
     } catch (_: IOException) {
-        ResultadoPeticion(mensaje = "No hay conexión con el servidor")
+        ResultadoPeticion(
+            mensaje = "No hay conexión con el servidor",
+            sinConexion = true
+        )
     } catch (_: Exception) {
         ResultadoPeticion(mensaje = "No fue posible realizar la petición")
     }
