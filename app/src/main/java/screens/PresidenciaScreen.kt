@@ -20,11 +20,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.staffnest.components.barrasuperior
 import com.example.staffnest.components.botonmenu
-import com.example.staffnest.model.listaEstanciasPresidencia
 import com.example.staffnest.navigation.RutaPresidencia
 
 @Composable
-fun presidencia(
+fun Presidencia(
     cerrarsesion: () -> Unit
 ) {
 
@@ -135,7 +134,7 @@ fun presidencia(
                 RutaPresidencia.Estancias.ruta
             ) {
 
-                estanciaspresidencia(
+                EstanciasPresidencia(
                     abrirEstancia = { id ->
 
                         nav.navigate(
@@ -146,7 +145,7 @@ fun presidencia(
             }
 
 
-            composable(
+            /*composable(
                 "${RutaPresidencia.DetalleEstancia.ruta}/{id}"
             ) { backStack ->
 
@@ -184,10 +183,10 @@ fun presidencia(
                         "Estancia no encontrada"
                     )
                 }
-            }
+            }*/
 
 
-            composable(
+            /*composable(
                 "${RutaPresidencia.DetalleSala.ruta}/{estanciaId}/{salaId}"
             ) { backStack ->
 
@@ -230,6 +229,56 @@ fun presidencia(
                         "Sala no encontrada"
                     )
                 }
+            }*/
+
+            composable(
+                "${RutaPresidencia.DetalleEstancia.ruta}/{id}"
+            ) { backStack ->
+
+                val id = backStack.arguments
+                    ?.getString("id")
+                    ?.toIntOrNull()
+
+                if (id != null) {
+                    DetalleEstancia(
+                        estanciaId = id,
+                        regresar = {
+                            nav.popBackStack()
+                        },
+                        abrirSala = { salaId ->
+                            nav.navigate(
+                                "${RutaPresidencia.DetalleSala.ruta}/$id/$salaId"
+                            )
+                        }
+                    )
+                } else {
+                    PantallaVacia("Estancia no encontrada.")
+                }
+            }
+
+            composable(
+                "${RutaPresidencia.DetalleSala.ruta}/{estanciaId}/{salaId}"
+            ) { backStack ->
+
+                val estanciaId = backStack.arguments
+                    ?.getString("estanciaId")
+                    ?.toIntOrNull()
+
+                val salaId = backStack.arguments
+                    ?.getString("salaId")
+                    ?.toIntOrNull()
+
+                if (estanciaId != null && salaId != null) {
+                    DetalleSala(
+                        estanciaId = estanciaId,
+                        salaId = salaId,
+                        regresar = {
+                            nav.popBackStack()
+                        }
+                    )
+                } else {
+                    PantallaVacia("Sala no encontrada.")
+                }
             }
 
 
@@ -261,7 +310,7 @@ fun presidencia(
 
 
 @Composable
-fun pantallavacia(
+fun PantallaVacia(
     nombre: String
 ) {
 

@@ -159,7 +159,7 @@ fun Responsable(
                         regresar = { nav.popBackStack() }
                     )
                 } else {
-                    pantallavacia("Sala no encontrada.")
+                    PantallaVacia("Sala no encontrada.")
                 }
             }
 

@@ -25,6 +25,7 @@ import com.example.staffnest.model.IncidenteApi
 import com.example.staffnest.model.IncidenteEstado
 import com.example.staffnest.model.OpcionCatalogo
 import com.example.staffnest.model.PersonalApi
+import com.example.staffnest.model.ResumenPresidenciaApi
 import com.example.staffnest.model.SalaApi
 import com.example.staffnest.model.SolicitudAlta
 import com.example.staffnest.model.SolicitudApi
@@ -283,5 +284,17 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("id") asistenciaId: Int
     ): Response<List<TareaApi>>
+
+    @GET("api/v1/estancias")
+    suspend fun obtenerEstancias(
+        @Header("Authorization") token: String,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<EstanciaApi>>
+
+    @GET("api/v1/presidencia/resumen")
+    suspend fun obtenerResumenPresidencia(
+        @Header("Authorization") token: String
+    ): Response<ResumenPresidenciaApi>
 
 }

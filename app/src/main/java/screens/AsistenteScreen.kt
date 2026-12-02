@@ -211,7 +211,7 @@ fun Asistente(
                 if (gestionarPersonal) {
                     PersonalResponsable(permisos = claves)
                 } else {
-                    pantallavacia("Acceso no autorizado.")
+                    PantallaVacia("Acceso no autorizado.")
                 }
             }
 
@@ -221,7 +221,7 @@ fun Asistente(
                 if (gestionarHorarios) {
                     HorariosResponsable(permisos = claves)
                 } else {
-                    pantallavacia("Acceso no autorizado.")
+                    PantallaVacia("Acceso no autorizado.")
                 }
             }
 
@@ -231,7 +231,7 @@ fun Asistente(
                 if (gestionarIncidencias) {
                     IncidenciasResponsable(permisos = claves)
                 } else {
-                    pantallavacia("Acceso no autorizado.")
+                    PantallaVacia("Acceso no autorizado.")
                 }
             }
 
@@ -245,7 +245,7 @@ fun Asistente(
                         }
                     )
                 } else {
-                    pantallavacia("Acceso no autorizado.")
+                    PantallaVacia("Acceso no autorizado.")
                 }
             }
 
@@ -257,9 +257,9 @@ fun Asistente(
                     ?.toIntOrNull()
 
                 if (!verSalas) {
-                    pantallavacia("Acceso no autorizado.")
+                    PantallaVacia("Acceso no autorizado.")
                 } else if (salaId == null) {
-                    pantallavacia("Sala no encontrada.")
+                    PantallaVacia("Sala no encontrada.")
                 } else {
                     DetalleSalaReal(
                         salaId = salaId,

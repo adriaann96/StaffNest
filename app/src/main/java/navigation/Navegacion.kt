@@ -15,7 +15,7 @@ import com.example.staffnest.network.cerrarSesionActual
 import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.Empleado
 import com.example.staffnest.screens.login
-import com.example.staffnest.screens.presidencia
+import com.example.staffnest.screens.Presidencia
 import com.example.staffnest.screens.Responsable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -76,7 +76,7 @@ fun Navegacion() {
 
         composable(Ruta.Presidencia.ruta) {
             ValidarSesion(nav, "presidente") {
-                presidencia(cerrarsesion = cerrar)
+                Presidencia(cerrarsesion = cerrar)
             }
         }
 

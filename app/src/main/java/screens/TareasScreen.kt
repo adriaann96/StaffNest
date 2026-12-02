@@ -84,7 +84,7 @@ fun TareasDiarias(
             consulta.cargando -> CircularProgressIndicator()
 
             consulta.datos == null -> {
-                if (consulta.mensaje.startsWith("Contenido no encontrado.")) {
+                if (consulta.mensaje.startsWith("Contenido no encontrado")) {
                     Text("No hay actividades programadas para hoy.")
 
                     if (crearConjunto) {
