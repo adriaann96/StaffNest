@@ -1,5 +1,6 @@
 package com.example.staffnest.network
 
+import com.example.staffnest.model.AltaRespuesta
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.model.TokenSesion
@@ -14,6 +15,12 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import com.example.staffnest.model.EstanciaApi
 import com.example.staffnest.model.SalaApi
+import com.example.staffnest.model.UsuarioAlta
+import com.example.staffnest.model.UsuarioApi
+import com.example.staffnest.model.UsuarioBaja
+import com.example.staffnest.model.UsuarioEdicion
+import retrofit2.http.PATCH
+import retrofit2.http.PUT
 
 interface ApiService {
 
@@ -52,5 +59,44 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("estancia_id") estanciaId: Int
     ): Response<List<SalaApi>>
+
+    @POST("api/v1/usuarios")
+    suspend fun crearUsuario(
+        @Header("Authorization") token: String,
+        @Body datos: UsuarioAlta
+    ): Response<AltaRespuesta>
+
+    @PATCH("api/v1/usuarios/{usuario_id}")
+    suspend fun editarUsuario(
+        @Header("Authorization") token: String,
+        @Path("usuario_id") usuarioId: Int,
+        @Body datos: UsuarioEdicion
+    ): Response<UsuarioApi>
+
+    @POST("api/v1/usuarios/{usuario_id}/baja")
+    suspend fun darBajaUsuario(
+        @Header("Authorization") token: String,
+        @Path("usuario_id") usuarioId: Int,
+        @Body datos: UsuarioBaja
+    ): Response<Unit>
+
+    @GET("api/v1/permisos")
+    suspend fun obtenerCatalogoPermisos(
+        @Header("Authorization") token: String
+    ): Response<List<Permiso>>
+
+    @PUT("api/v1/usuarios/{usuario_id}/permisos/{clave}")
+    suspend fun concederPermiso(
+        @Header("Authorization") token: String,
+        @Path("usuario_id") usuarioId: Int,
+        @Path("clave") clave: String
+    ): Response<Unit>
+
+    @DELETE("api/v1/usuarios/{usuario_id}/permisos/{clave}")
+    suspend fun retirarPermiso(
+        @Header("Authorization") token: String,
+        @Path("usuario_id") usuarioId: Int,
+        @Path("clave") clave: String
+    ): Response<Unit>
 
 }
