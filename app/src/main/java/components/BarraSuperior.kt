@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun barrasuperior(
@@ -29,6 +30,14 @@ fun barrasuperior(
 
     var menu by remember {
         mutableStateOf(false)
+    }
+
+    var mostrarAviso by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    if (mostrarAviso) {
+        AvisoPrivacidad(cerrar = { mostrarAviso = false })
     }
 
     Row(
@@ -52,6 +61,15 @@ fun barrasuperior(
                     menu = false
                 }
             ) {
+                DropdownMenuItem(
+                    text = {
+                        Text("Aviso de privacidad")
+                    },
+                    onClick = {
+                        menu = false
+                        mostrarAviso = true
+                    }
+                )
 
                 DropdownMenuItem(
                     text = {
