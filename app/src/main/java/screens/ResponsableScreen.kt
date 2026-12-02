@@ -17,9 +17,9 @@ import com.example.staffnest.navigation.RutaResponsable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import com.example.staffnest.model.listaEstanciasPresidencia
+
 @Composable
-fun responsable(
+fun Responsable(
     cerrarsesion: () -> Unit
 ) {
     val nav =
@@ -132,7 +132,7 @@ fun responsable(
             composable(
                 RutaResponsable.Inicio.ruta
             ) {
-                inicioresponsable(
+                InicioResponsable(
                     registrarAsistencia = {
                         nav.navigate(
                             RutaResponsable.Asistencia.ruta
@@ -143,33 +143,25 @@ fun responsable(
                             "responsable_detalle_sala/$salaId"
                         )
                     },
-                    verSolicitudes = {
-                    }
+                    //verSolicitudes = {
+                    //}
                 )
             }
+
             composable(
                 RutaResponsable.DetalleSala.ruta
             ) { backStackEntry ->
-                val salaId =
-                    backStackEntry
-                        .arguments
-                        ?.getString("salaId")
-                        ?.toIntOrNull()
-                val estancia =
-                    listaEstanciasPresidencia.first {
-                        it.id == 2
-                    }
-                val sala =
-                    estancia.salas.firstOrNull {
-                        it.id == salaId
-                    }
-                if (sala != null) {
-                    detallesala(
-                        sala = sala,
-                        regresar = {
-                            nav.popBackStack()
-                        }
+                val salaId = backStackEntry.arguments
+                    ?.getString("salaId")
+                    ?.toIntOrNull()
+
+                if (salaId != null) {
+                    DetalleSalaReal(
+                        salaId = salaId,
+                        regresar = { nav.popBackStack() }
                     )
+                } else {
+                    pantallavacia("Sala no encontrada.")
                 }
             }
 

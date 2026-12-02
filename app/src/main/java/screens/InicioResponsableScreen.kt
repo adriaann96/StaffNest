@@ -22,33 +22,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.staffnest.model.listaEstanciasPresidencia
-
+import com.example.staffnest.network.rememberDatosEstancia
 
 @Composable
-fun inicioresponsable(
+fun InicioResponsable(
     registrarAsistencia: () -> Unit,
     verSala: (Int) -> Unit,
-    verSolicitudes: () -> Unit
+    //verSolicitudes: () -> Unit
 ) {
 
-    // Por ahora simulamos que la responsable
-    // pertenece a la Estancia 2.
-    // Después vendrá del usuario que inició sesión.
-    val estancia =
-        listaEstanciasPresidencia.first {
-            it.id == 2
-        }
-
-
-    // Dato temporal.
-    // Después se obtiene de las asistencias del día.
-    val empleadosPresentes = 26
-
-
-    // Dato temporal.
-    // Después se obtiene de las solicitudes.
-    val solicitudesPendientes = 3
+    val datos = rememberDatosEstancia(verSalas = true)
 
 
     Column(
@@ -78,13 +61,23 @@ fun inicioresponsable(
 
 
         Text(
-            text = estancia.nombre,
+            text = datos.estancia?.nombre ?: "Mi estancia",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color =
                 MaterialTheme.colorScheme.primary
         )
 
+        if (datos.cargando) {
+            Text("Consultando información...")
+        }
+
+        if (datos.mensaje.isNotBlank()) {
+            Text(datos.mensaje, color = MaterialTheme.colorScheme.error)
+            Button(onClick = datos.reintentar) {
+                Text("Reintentar")
+            }
+        }
 
         Spacer(
             modifier = Modifier.height(25.dp)
@@ -111,7 +104,7 @@ fun inicioresponsable(
 
             tarjetaresumenresponsable(
                 numero =
-                    estancia.empleados.toString(),
+                    "-",
                 texto =
                     "Empleados\nprogramados",
                 modifier = Modifier
@@ -122,7 +115,7 @@ fun inicioresponsable(
 
             tarjetaresumenresponsable(
                 numero =
-                    empleadosPresentes.toString(),
+                    "-",
                 texto =
                     "Presentes\nhoy",
                 modifier = Modifier
@@ -143,7 +136,7 @@ fun inicioresponsable(
 
             tarjetaresumenresponsable(
                 numero =
-                    estancia.incidenciasHoy.toString(),
+                    "-",
                 texto =
                     "Incidencias\nhoy",
                 modifier = Modifier
@@ -154,7 +147,7 @@ fun inicioresponsable(
 
             tarjetaresumenresponsable(
                 numero =
-                    estancia.salasConAlerta.toString(),
+                    "-",
                 texto =
                     "Salas con\nalerta",
                 modifier = Modifier
@@ -211,7 +204,11 @@ fun inicioresponsable(
         )
 
 
-        estancia.salas.forEach { sala ->
+        ListaSalas(
+            salas = datos.salas,
+            verSala = verSala
+        )
+        /*estancia.salas.forEach { sala ->
 
             tarjetasalaresponsable(
                 nombre =
@@ -235,7 +232,7 @@ fun inicioresponsable(
             Spacer(
                 modifier = Modifier.height(10.dp)
             )
-        }
+        }*/
 
 
         Spacer(
@@ -243,14 +240,14 @@ fun inicioresponsable(
         )
 
 
-        tarjetasolicitudesresponsable(
+        /*tarjetasolicitudesresponsable(
             cantidad =
                 solicitudesPendientes,
 
             accion = {
                 verSolicitudes()
             }
-        )
+        )*/
 
 
         Spacer(

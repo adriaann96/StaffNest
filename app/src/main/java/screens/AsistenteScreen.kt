@@ -16,7 +16,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.staffnest.components.barrasuperior
 import com.example.staffnest.components.botonmenu
-import com.example.staffnest.model.listaEstanciasPresidencia
 import com.example.staffnest.navigation.RutaAsistente
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
@@ -254,36 +253,19 @@ fun Asistente(
             composable(
                 RutaAsistente.DetalleSala.ruta
             ) { backStackEntry ->
+                val salaId = backStackEntry.arguments
+                    ?.getString("salaId")
+                    ?.toIntOrNull()
 
-                if (verSalas) {
-
-                    val salaId =
-                        backStackEntry
-                            .arguments
-                            ?.getString("salaId")
-                            ?.toIntOrNull()
-
-                    val estancia =
-                        listaEstanciasPresidencia.first {
-                            it.id == 2
-                        }
-
-                    val sala =
-                        estancia.salas.firstOrNull {
-                            it.id == salaId
-                        }
-
-                    if (sala != null) {
-                        detallesala(
-                            sala = sala,
-                            regresar = {
-                                nav.popBackStack()
-                            }
-                        )
-                    }
-
+                if (!verSalas) {
+                    pantallavacia("Acceso no autorizado.")
+                } else if (salaId == null) {
+                    pantallavacia("Sala no encontrada.")
                 } else {
-                    pantallavacia("Acceso no autorizado")
+                    DetalleSalaReal(
+                        salaId = salaId,
+                        regresar = { nav.popBackStack() }
+                    )
                 }
             }
         }

@@ -12,6 +12,8 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import com.example.staffnest.model.EstanciaApi
+import com.example.staffnest.model.SalaApi
 
 interface ApiService {
 
@@ -38,5 +40,17 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("usuario_id") usuarioId: Int
     ): Response<List<Permiso>>
+
+    @GET("api/v1/estancias/{estancia_id}")
+    suspend fun obtenerEstancia(
+        @Header("Authorization") token: String,
+        @Path("estancia_id") estanciaId: Int
+    ): Response<EstanciaApi>
+
+    @GET("api/v1/estancias/{estancia_id}/salas")
+    suspend fun obtenerSalas(
+        @Header("Authorization") token: String,
+        @Path("estancia_id") estanciaId: Int
+    ): Response<List<SalaApi>>
 
 }

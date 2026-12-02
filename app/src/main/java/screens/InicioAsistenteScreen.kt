@@ -1,6 +1,7 @@
 
 package com.example.staffnest.screens
 
+import android.R.attr.fontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.network.SesionActual
-import com.example.staffnest.model.listaEstanciasPresidencia
+import com.example.staffnest.network.rememberDatosEstancia
 
 @Composable
 fun InicioAsistente(
@@ -38,15 +39,7 @@ fun InicioAsistente(
     verSala: (Int) -> Unit
 ) {
 
-    // Estancia hardcodeada, dinamizar con próximo avance.
-
-    val estancia =
-        listaEstanciasPresidencia.first {
-            it.id == 2
-        }
-
-    // Dato temporal.
-    val empleadosPresentes = 26
+    val datos = rememberDatosEstancia(verSalas)
 
     Column(
         modifier = Modifier
@@ -72,11 +65,22 @@ fun InicioAsistente(
         )
 
         Text(
-            text = estancia.nombre,
+            text = datos.estancia?.nombre ?: "Mi estancia",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
+
+        if (datos.cargando) {
+            Text("Consultando información...")
+        }
+
+        if (datos.mensaje.isNotBlank()) {
+            Text(datos.mensaje, color = MaterialTheme.colorScheme.error)
+            Button(onClick = datos.reintentar) {
+                Text("Reintentar")
+            }
+        }
 
         Spacer(
             modifier = Modifier.height(5.dp)
@@ -123,7 +127,7 @@ fun InicioAsistente(
 
                     if (gestionarPersonal) {
                         tarjetaresumenresponsable(
-                            numero = estancia.empleados.toString(),
+                            numero = "-",
                             texto = "Empleados\nprogramados",
                             modifier = Modifier
                                 .weight(1f)
@@ -133,7 +137,7 @@ fun InicioAsistente(
 
                     if (puedeRegistrarAsistencia) {
                         tarjetaresumenresponsable(
-                            numero = empleadosPresentes.toString(),
+                            numero = "-",
                             texto = "Presentes\nhoy",
                             modifier = Modifier
                                 .weight(1f)
@@ -155,7 +159,7 @@ fun InicioAsistente(
 
                     if (gestionarIncidencias) {
                         tarjetaresumenresponsable(
-                            numero = estancia.incidenciasHoy.toString(),
+                            numero = "-",
                             texto = "Incidencias\nhoy",
                             modifier = Modifier
                                 .weight(1f)
@@ -165,7 +169,7 @@ fun InicioAsistente(
 
                     if (verSalas) {
                         tarjetaresumenresponsable(
-                            numero = estancia.salasConAlerta.toString(),
+                            numero = "-",
                             texto = "Salas con\nalerta",
                             modifier = Modifier
                                 .weight(1f)
@@ -217,24 +221,10 @@ fun InicioAsistente(
                 modifier = Modifier.height(15.dp)
             )
 
-            estancia.salas.forEach { sala ->
-
-                tarjetasalaresponsable(
-                    nombre = sala.nombre,
-
-                    actual = sala.personalActual,
-
-                    requerido = sala.personalRequerido,
-
-                    accion = {
-                        verSala(sala.id)
-                    }
-                )
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-            }
+            ListaSalas(
+                salas = datos.salas,
+                verSala = verSala
+            )
         }
 
         Spacer(

@@ -16,7 +16,7 @@ import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.empleado
 import com.example.staffnest.screens.login
 import com.example.staffnest.screens.presidencia
-import com.example.staffnest.screens.responsable
+import com.example.staffnest.screens.Responsable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -82,7 +82,7 @@ fun Navegacion() {
 
         composable(Ruta.Responsable.ruta) {
             ValidarSesion(nav, "responsable") {
-                responsable(cerrarsesion = cerrar)
+                Responsable(cerrarsesion = cerrar)
             }
         }
 
