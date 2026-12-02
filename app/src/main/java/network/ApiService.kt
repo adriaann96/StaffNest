@@ -4,6 +4,8 @@ import com.example.staffnest.model.AltaRespuesta
 import com.example.staffnest.model.AsistenciaAlta
 import com.example.staffnest.model.AsistenciaApi
 import com.example.staffnest.model.CodigoVigente
+import com.example.staffnest.model.ConjuntoDiarioAlta
+import com.example.staffnest.model.ConjuntoDiarioApi
 import com.example.staffnest.model.DatosMarca
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Permiso
@@ -27,6 +29,9 @@ import com.example.staffnest.model.SalaApi
 import com.example.staffnest.model.SolicitudAlta
 import com.example.staffnest.model.SolicitudApi
 import com.example.staffnest.model.SolicitudResolucion
+import com.example.staffnest.model.TareaAlta
+import com.example.staffnest.model.TareaApi
+import com.example.staffnest.model.TareaCompletado
 import com.example.staffnest.model.TurnoAlta
 import com.example.staffnest.model.TurnoApi
 import com.example.staffnest.model.UsuarioAlta
@@ -241,5 +246,42 @@ interface ApiService {
         @Path("solicitud_id") solicitudId: String,
         @Body datos: SolicitudResolucion
     ): Response<SolicitudApi>
+
+    @GET("api/v1/daily-task-sets")
+    suspend fun obtenerConjuntoDiario(
+        @Header("Authorization") token: String,
+        @Query("fecha") fecha: String
+    ): Response<ConjuntoDiarioApi>
+
+    @POST("api/v1/daily-task-sets")
+    suspend fun crearConjuntoDiario(
+        @Header("Authorization") token: String,
+        @Body datos: ConjuntoDiarioAlta
+    ): Response<ConjuntoDiarioApi>
+
+    @POST("api/v1/tasks")
+    suspend fun crearTarea(
+        @Header("Authorization") token: String,
+        @Body datos: TareaAlta
+    ): Response<TareaApi>
+
+    @DELETE("api/v1/tasks/{id}")
+    suspend fun eliminarTarea(
+        @Header("Authorization") token: String,
+        @Path("id") tareaId: Int
+    ): Response<Unit>
+
+    @PATCH("api/v1/tasks/{id}/completado")
+    suspend fun cambiarCompletado(
+        @Header("Authorization") token: String,
+        @Path("id") tareaId: Int,
+        @Body datos: TareaCompletado
+    ): Response<TareaApi>
+
+    @GET("api/v1/asistencias/{id}/tasks")
+    suspend fun obtenerTareasAsistencia(
+        @Header("Authorization") token: String,
+        @Path("id") asistenciaId: Int
+    ): Response<List<TareaApi>>
 
 }

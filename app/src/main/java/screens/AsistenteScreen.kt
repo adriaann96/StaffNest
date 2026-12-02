@@ -101,7 +101,7 @@ fun Asistente(
     val verSalas = "sala.ver" in claves
     val gestionarPersonal = "personal.ver" in claves
     val gestionarHorarios = "turno_template.ver" in claves
-    val gestionarIncidencias = "incidente.ver" in claves
+    val gestionarIncidencias = "incidente.ver" in claves || "solicitud.ver" in claves
     val registrarAsistencia = "codigo_asistencia.ver" in claves
 
     Scaffold(

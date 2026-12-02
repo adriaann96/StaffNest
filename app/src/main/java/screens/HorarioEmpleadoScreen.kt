@@ -14,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,8 +57,18 @@ fun HorarioEmpleado() {
 
             horarios.forEach { asistencia ->
                 TarjetaHorarioEmpleado(asistencia)
+
+                if (fechaLocal(asistencia.inicioProgramado) == hoy ||
+                        fechaLocal(asistencia.finProgramado) == hoy
+                ) {
+                    key(asistencia.id) {
+                        TareasAsistencia(asistencia.id)
+                    }
+                }
             }
         }
+
+        TareasDiarias()
     }
 }
 

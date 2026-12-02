@@ -249,6 +249,14 @@ fun HorariosResponsable(permisos: Set<String> = emptySet()) {
             }
         }
 
+        if (
+            responsable || "daily_task_set.ver" in permisos
+        ) {
+            Spacer(modifier = Modifier.height(20.dp))
+
+            TareasDiarias(permisos = permisos)
+        }
+
         Spacer(modifier = Modifier.height(100.dp))
     }
 }
