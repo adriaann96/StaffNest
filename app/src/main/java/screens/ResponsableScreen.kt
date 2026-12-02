@@ -22,16 +22,13 @@ import androidx.compose.material3.MaterialTheme
 fun Responsable(
     cerrarsesion: () -> Unit
 ) {
-    val nav =
-        rememberNavController()
+    val nav = rememberNavController()
 
-    val backStackEntry by
-    nav.currentBackStackEntryAsState()
+    val backStackEntry by nav.currentBackStackEntryAsState()
 
     val entrada by nav.currentBackStackEntryAsState()
 
-    val actual =
-        entrada?.destination?.route
+    val actual = entrada?.destination?.route
 
     Scaffold(
 
@@ -158,6 +155,7 @@ fun Responsable(
                 if (salaId != null) {
                     DetalleSalaReal(
                         salaId = salaId,
+                        verPersonal = true,
                         regresar = { nav.popBackStack() }
                     )
                 } else {
@@ -168,7 +166,7 @@ fun Responsable(
             composable(
                 RutaResponsable.Personal.ruta
             ) {
-                personalresponsable()
+                PersonalResponsable()
             }
 
             composable(

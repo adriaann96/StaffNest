@@ -14,6 +14,8 @@ import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import com.example.staffnest.model.EstanciaApi
+import com.example.staffnest.model.OpcionCatalogo
+import com.example.staffnest.model.PersonalApi
 import com.example.staffnest.model.SalaApi
 import com.example.staffnest.model.UsuarioAlta
 import com.example.staffnest.model.UsuarioApi
@@ -21,6 +23,7 @@ import com.example.staffnest.model.UsuarioBaja
 import com.example.staffnest.model.UsuarioEdicion
 import retrofit2.http.PATCH
 import retrofit2.http.PUT
+import retrofit2.http.Query
 
 interface ApiService {
 
@@ -98,5 +101,18 @@ interface ApiService {
         @Path("usuario_id") usuarioId: Int,
         @Path("clave") clave: String
     ): Response<Unit>
+
+    @GET("api/v1/estancias/{estancia_id}/personal")
+    suspend fun obtenerPersonal(
+        @Header("Authorization") token: String,
+        @Path("estancia_id") estanciaId: Int,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<PersonalApi>>
+
+    @GET("api/v1/catalogos/tipos-personal")
+    suspend fun obtenerTiposPersonal(
+        @Header("Authorization") token: String
+    ): Response<List<OpcionCatalogo>>
 
 }

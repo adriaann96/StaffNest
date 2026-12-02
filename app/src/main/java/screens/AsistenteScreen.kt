@@ -210,9 +210,9 @@ fun Asistente(
                 RutaAsistente.Personal.ruta
             ) {
                 if (gestionarPersonal) {
-                    personalresponsable()
+                    PersonalResponsable(permisos = claves)
                 } else {
-                    pantallavacia("Acceso no autorizado")
+                    pantallavacia("Acceso no autorizado.")
                 }
             }
 
@@ -222,7 +222,7 @@ fun Asistente(
                 if (gestionarHorarios) {
                     horariosresponsable()
                 } else {
-                    pantallavacia("Acceso no autorizado")
+                    pantallavacia("Acceso no autorizado.")
                 }
             }
 
@@ -232,7 +232,7 @@ fun Asistente(
                 if (gestionarIncidencias) {
                     incidenciasresponsable()
                 } else {
-                    pantallavacia("Acceso no autorizado")
+                    pantallavacia("Acceso no autorizado.")
                 }
             }
 
@@ -246,7 +246,7 @@ fun Asistente(
                         }
                     )
                 } else {
-                    pantallavacia("Acceso no autorizado")
+                    pantallavacia("Acceso no autorizado.")
                 }
             }
 
@@ -264,6 +264,7 @@ fun Asistente(
                 } else {
                     DetalleSalaReal(
                         salaId = salaId,
+                        verPersonal = gestionarPersonal,
                         regresar = { nav.popBackStack() }
                     )
                 }

@@ -18,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.staffnest.model.Permiso
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.rememberDatosEstancia
+import com.example.staffnest.network.rememberDatosPersonal
 
 @Composable
 fun InicioAsistente(
@@ -40,6 +42,16 @@ fun InicioAsistente(
 ) {
 
     val datos = rememberDatosEstancia(verSalas)
+    val datosPersonal = rememberDatosPersonal(gestionarPersonal)
+    val personal = datosPersonal.personal
+
+    val presentes = personal?.count {
+        it.disponibilidad == "en_turno"
+    }
+
+    val programados = personal?.count {
+        it.turno != null
+    }
 
     Column(
         modifier = Modifier
@@ -79,6 +91,14 @@ fun InicioAsistente(
             Text(datos.mensaje, color = MaterialTheme.colorScheme.error)
             Button(onClick = datos.reintentar) {
                 Text("Reintentar")
+            }
+        }
+
+        if (datosPersonal.mensaje.isNotBlank()) {
+            Text(datosPersonal.mensaje)
+
+            TextButton(onClick = datosPersonal.reintentar) {
+                Text("Reintentar consulta de personal")
             }
         }
 
@@ -127,8 +147,8 @@ fun InicioAsistente(
 
                     if (gestionarPersonal) {
                         tarjetaresumenresponsable(
-                            numero = "-",
-                            texto = "Empleados\nprogramados",
+                            numero = programados?.toString() ?: "-",
+                            texto = "Programados\nahora",
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 6.dp)
@@ -137,8 +157,8 @@ fun InicioAsistente(
 
                     if (puedeRegistrarAsistencia) {
                         tarjetaresumenresponsable(
-                            numero = "-",
-                            texto = "Presentes\nhoy",
+                            numero = presentes?.toString() ?: "-",
+                            texto = "Presentes\nahora",
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(start = 6.dp)
@@ -223,6 +243,7 @@ fun InicioAsistente(
 
             ListaSalas(
                 salas = datos.salas,
+                personal = personal,
                 verSala = verSala
             )
         }

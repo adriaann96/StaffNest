@@ -17,12 +17,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.staffnest.network.rememberDatosEstancia
+import com.example.staffnest.network.rememberDatosPersonal
 
 @Composable
 fun InicioResponsable(
@@ -32,6 +34,17 @@ fun InicioResponsable(
 ) {
 
     val datos = rememberDatosEstancia(verSalas = true)
+
+    val datosPersonal = rememberDatosPersonal(true)
+    val personal = datosPersonal.personal
+
+    val presentes = personal?.count {
+        it.disponibilidad == "en_turno"
+    }
+
+    val programados = personal?.count {
+        it.turno != null
+    }
 
 
     Column(
@@ -79,6 +92,14 @@ fun InicioResponsable(
             }
         }
 
+        if (datosPersonal.mensaje.isNotBlank()) {
+            Text(datosPersonal.mensaje)
+
+            TextButton(onClick = datosPersonal.reintentar) {
+                Text("Reintentar consulta de personal")
+            }
+        }
+
         Spacer(
             modifier = Modifier.height(25.dp)
         )
@@ -103,10 +124,8 @@ fun InicioResponsable(
         ) {
 
             tarjetaresumenresponsable(
-                numero =
-                    "-",
-                texto =
-                    "Empleados\nprogramados",
+                numero = programados?.toString() ?: "-",
+                texto = "Programados\nahora",
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 6.dp)
@@ -114,10 +133,8 @@ fun InicioResponsable(
 
 
             tarjetaresumenresponsable(
-                numero =
-                    "-",
-                texto =
-                    "Presentes\nhoy",
+                numero = presentes?.toString() ?: "-",
+                texto = "Presentes\nahora",
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 6.dp)
@@ -144,12 +161,23 @@ fun InicioResponsable(
                     .padding(end = 6.dp)
             )
 
+            val salas = datos.salas
+
+            val salasConAlerta = if (salas != null && personal != null) {
+                if (salas.all { it.min_personal_requerido != null }) {
+                    salas.count { sala ->
+                        val actual = personal.count {
+                            it.sala_id == sala.id && it.disponibilidad == "en_turno"
+                        }
+
+                        actual < (sala.min_personal_requerido ?: 0)
+                    }
+                } else null
+            } else null
 
             tarjetaresumenresponsable(
-                numero =
-                    "-",
-                texto =
-                    "Salas con\nalerta",
+                numero = salasConAlerta?.toString() ?: "-",
+                texto = "Salas con\nalerta",
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 6.dp)
@@ -194,8 +222,7 @@ fun InicioResponsable(
             text = "Estado de salas",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            color =
-                MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
 
 
@@ -206,48 +233,13 @@ fun InicioResponsable(
 
         ListaSalas(
             salas = datos.salas,
+            personal = personal,
             verSala = verSala
         )
-        /*estancia.salas.forEach { sala ->
-
-            tarjetasalaresponsable(
-                nombre =
-                    sala.nombre,
-
-                actual =
-                    sala.personalActual,
-
-                requerido =
-                    sala.personalRequerido,
-
-                accion = {
-
-                    verSala(
-                        sala.id
-                    )
-                }
-            )
-
-
-            Spacer(
-                modifier = Modifier.height(10.dp)
-            )
-        }*/
-
 
         Spacer(
             modifier = Modifier.height(20.dp)
         )
-
-
-        /*tarjetasolicitudesresponsable(
-            cantidad =
-                solicitudesPendientes,
-
-            accion = {
-                verSolicitudes()
-            }
-        )*/
 
 
         Spacer(
