@@ -88,6 +88,15 @@ fun IncidenciasResponsable(
                     Text("Solicitudes")
                 }
             }
+
+            if (responsable) {
+                Button(
+                    onClick = { seccion = "Ausencias" },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Ausencias")
+                }
+            }
         }
 
         when {
@@ -104,6 +113,10 @@ fun IncidenciasResponsable(
                     responsable = responsable,
                     verPersonal = responsable || "personal.ver" in permisos
                 )
+            }
+
+            seccion == "Ausencias" && responsable -> {
+                GestionAusencias()
             }
         }
     }

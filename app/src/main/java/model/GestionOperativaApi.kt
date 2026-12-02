@@ -61,3 +61,26 @@ data class SolicitudAlta(
 data class SolicitudResolucion(
     val comentario: String
 )
+
+data class AusenciaApi(
+    val id: Int,
+    @SerializedName("usuario_id")
+    val usuarioId: Int,
+    val tipo: String,
+    @SerializedName("fecha_inicio")
+    val fechaInicio: String,
+    @SerializedName("fecha_fin")
+    val fechaFin: String,
+    @SerializedName("solicitud_id")
+    val solicitudId: String?
+)
+
+data class AusenciaAlta(
+    @SerializedName("usuario_id")
+    val usuarioId: Int,
+    val tipo: String,
+    @SerializedName("fecha_inicio")
+    val fechaInicio: String,
+    @SerializedName("fecha_fin")
+    val fechaFin: String
+)

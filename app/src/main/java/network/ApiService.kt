@@ -3,6 +3,8 @@ package com.example.staffnest.network
 import com.example.staffnest.model.AltaRespuesta
 import com.example.staffnest.model.AsistenciaAlta
 import com.example.staffnest.model.AsistenciaApi
+import com.example.staffnest.model.AusenciaAlta
+import com.example.staffnest.model.AusenciaApi
 import com.example.staffnest.model.CodigoVigente
 import com.example.staffnest.model.ConjuntoDiarioAlta
 import com.example.staffnest.model.ConjuntoDiarioApi
@@ -335,5 +337,18 @@ interface ApiService {
         @Query("origen_id") origenId: Int? = null,
         @Query("destino_id") destinoId: Int? = null
     ): Response<ResponseBody>
+
+    @GET("api/v1/ausencias")
+    suspend fun obtenerAusencias(
+        @Header("Authorization") token: String,
+        @Query("limite") limite: Int = 100,
+        @Query("offset") offset: Int = 0
+    ): Response<List<AusenciaApi>>
+
+    @POST("api/v1/ausencias")
+    suspend fun crearAusencia(
+        @Header("Authorization") token: String,
+        @Body datos: AusenciaAlta
+    ): Response<AusenciaApi>
 
 }
