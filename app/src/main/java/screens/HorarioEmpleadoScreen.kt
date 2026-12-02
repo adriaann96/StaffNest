@@ -70,8 +70,8 @@ fun HorarioEmpleado() {
                 TarjetaHorarioEmpleado(asistencia)
 
                 if (!datos.desdeCache &&
-                    fechaLocal(asistencia.inicioProgramado) == hoy ||
-                        fechaLocal(asistencia.finProgramado) == hoy
+                    (fechaLocal(asistencia.inicioProgramado) == hoy ||
+                            fechaLocal(asistencia.finProgramado) == hoy)
                 ) {
                     key(asistencia.id) {
                         TareasAsistencia(asistencia.id)

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.example.staffnest.model.IncidenteAlta
 import com.example.staffnest.model.IncidenteEstado
 import com.example.staffnest.model.OpcionCatalogo
+import com.example.staffnest.model.PersonalApi
 import com.example.staffnest.model.SolicitudResolucion
 import com.example.staffnest.network.RetrofitClient
 import com.example.staffnest.network.SesionActual
@@ -103,7 +104,8 @@ fun IncidenciasResponsable(
             seccion == "Incidencias" && verIncidentes -> {
                 GestionIncidentes(
                     crear = responsable || "incidente.crear" in permisos,
-                    gestionar = responsable || "incidente.gestionar" in permisos
+                    gestionar = responsable || "incidente.gestionar" in permisos,
+                    verPersonal = responsable || "personal.ver" in permisos
                 )
             }
 
@@ -125,7 +127,8 @@ fun IncidenciasResponsable(
 @Composable
 fun GestionIncidentes(
     crear: Boolean,
-    gestionar: Boolean
+    gestionar: Boolean,
+    verPersonal: Boolean
 ) {
     val incidentes = rememberConsulta {
         consultarPaginas(RetrofitClient.api::obtenerIncidentes)
@@ -136,6 +139,10 @@ fun GestionIncidentes(
             RetrofitClient.api.obtenerTiposIncidente(token)
         }
     }
+
+    val datosPersonal = rememberDatosPersonal(verPersonal)
+
+    val empleados = datosPersonal.personal.orEmpty()
 
     val scope = rememberCoroutineScope()
 
@@ -150,6 +157,9 @@ fun GestionIncidentes(
             if (mostrarAlta) {
                 FormularioIncidente(
                     tipos = catalogo,
+                    empleados = empleados.filter {
+                        it.estatus != "baja" && it.estatus != "transferido"
+                    },
                     cancelar = { mostrarAlta = false },
                     completar = {
                         mostrarAlta = false
@@ -190,6 +200,17 @@ fun GestionIncidentes(
                     }
 
                     Text(incidente.descripcion)
+
+                    incidente.usuarioReportadoId?.let { id ->
+                        val empleado = empleados.find { it.id == id }
+
+                        Text(
+                            "Personal: " + (empleado?.let {
+                                "${it.nombre} ${it.apellido}"
+                            } ?: "#$id")
+                        )
+                    }
+
                     Text(formatearFechaHora(incidente.creadoEn))
 
                     Text(
@@ -289,14 +310,15 @@ fun GestionIncidentes(
 @Composable
 fun FormularioIncidente(
     tipos: List<OpcionCatalogo>,
+    empleados: List<PersonalApi>,
     cancelar: () -> Unit,
     completar: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
 
-    var tipoId by rememberSaveable {
-        mutableStateOf<Int?>(null)
-    }
+    var tipoId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var empleadoId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val empleado = empleados.find { it.id == empleadoId }
     var titulo by rememberSaveable { mutableStateOf("") }
     var descripcion by rememberSaveable { mutableStateOf("") }
 
@@ -318,6 +340,22 @@ fun FormularioIncidente(
                     tipoId = tipos.find { it.nombre == nombre }?.id
                 }
             )
+
+            if (empleados.isNotEmpty()) {
+                SelectorPersonal(
+                    titulo = empleado?.let {
+                        "${it.nombre} ${it.apellido}"
+                    } ?: "Personal asociado (opcional)",
+                    opciones = listOf("Sin personal asociado") +
+                            empleados.map {
+                                "${it.id} - ${it.nombre} ${it.apellido}"
+                            },
+                    habilitado = !guardando,
+                    seleccionar = {
+                        empleadoId = it.substringBefore(" - ").toIntOrNull()
+                    }
+                )
+            }
 
             OutlinedTextField(
                 value = titulo,
@@ -355,7 +393,8 @@ fun FormularioIncidente(
                                     IncidenteAlta(
                                         id,
                                         titulo.trim(),
-                                        descripcion.trim()
+                                        descripcion.trim(),
+                                        usuarioReportadoId = empleadoId
                                     )
                                 )
                             }
