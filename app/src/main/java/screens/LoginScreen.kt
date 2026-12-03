@@ -1,6 +1,6 @@
 package com.example.staffnest.screens
 
-import android.util.Log
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,16 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.staffnest.R
 import com.example.staffnest.components.AvisoPrivacidad
 import com.example.staffnest.model.Perfil
-import com.example.staffnest.network.RetrofitClient
 import com.example.staffnest.network.autenticar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.withContext
 
 @Composable
 fun login(
@@ -93,10 +95,10 @@ fun login(
         )
 
 
-        Text(
-            text = "✿",
-            fontSize = 70.sp,
-            color = MaterialTheme.colorScheme.onPrimary
+        Image(
+            painter = painterResource(R.drawable.logo_fundacion),
+            contentDescription = "Logo de la fundación",
+            modifier = Modifier.size(48.dp)
         )
 
 
@@ -240,7 +242,9 @@ fun login(
                                     val perfil = resultado.perfil
 
                                     if (perfil != null) {
-                                        entrar(perfil)
+                                        withContext(Dispatchers.Main) {
+                                            entrar(perfil)
+                                        }
                                     } else {
                                         mensaje = resultado.mensaje
                                     }
