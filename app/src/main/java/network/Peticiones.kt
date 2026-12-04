@@ -1,5 +1,6 @@
 package com.example.staffnest.network
 
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 import java.io.IOException
@@ -30,7 +31,14 @@ suspend fun <T> peticion(
                 exito = true
             )
         } else {
-            respuesta.errorBody()?.close()
+            val detalle = runCatching {
+                respuesta.errorBody()?.use { cuerpo ->
+                    JsonParser.parseString(cuerpo.string())
+                        .asJsonObject
+                        .get("detail")
+                        .asString
+                }
+            }.getOrNull()
 
             val mensaje = when (respuesta.code()) {
                 400 -> "Petición inválida"
@@ -40,7 +48,7 @@ suspend fun <T> peticion(
                 }
                 403 -> "No tienes autorización para realizar esta acción"
                 404 -> "Contenido no encontrado"
-                409 -> "Conflicto con datos existentes"
+                409 -> detalle ?: "Conflicto con datos existentes"
                 422 -> "Datos ingresados inválidos"
                 429 -> "Límite de peticiones alcanzado. Intente más tarde"
                 else -> "Error del servidor"

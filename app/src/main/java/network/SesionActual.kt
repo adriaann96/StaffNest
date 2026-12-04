@@ -10,8 +10,8 @@ import com.example.staffnest.model.TokenSesion
 import com.example.staffnest.model.UsuarioSesion
 import java.time.Instant
 
+@SuppressLint("StaticFieldLeak") //Por que no quita el warning????????
 object SesionActual {
-    @SuppressLint("StaticFieldLeak") //Por que no quita el warning????????
     private lateinit var contexto: Context
 
     @Volatile
