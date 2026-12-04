@@ -9,6 +9,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.staffnest.local.ContextoOffline
 import com.example.staffnest.model.Perfil
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
@@ -32,6 +33,20 @@ fun Navegacion() {
         if (usuario != null) {
             while (SesionActual.obtenerToken() != null) {
                 delay(1.seconds)
+            }
+        }
+    }
+
+    LaunchedEffect(usuario?.id) {
+        if (usuario != null) {
+            val resultado = ContextoOffline.descargar(contexto)
+
+            if (SesionActual.usuario?.id == usuario.id) {
+                Toast.makeText(
+                    contexto,
+                    resultado.mensaje,
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }

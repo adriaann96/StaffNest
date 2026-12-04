@@ -32,28 +32,28 @@ interface DatosLocalesDao {
     @Query("SELECT * FROM contexto_local WHERE id = 1")
     suspend fun consultarContexto(): ContextoLocal?
 
-    @Query("SELECT * FROM usuario WHERE id = :id")
+    @Query("SELECT * FROM usuario WHERE id = :id AND visible = 1")
     suspend fun consultarUsuario(id: Int): UsuarioLocal?
 
-    @Query("SELECT * FROM usuario ORDER BY nombre, apellido")
+    @Query("\tSELECT * FROM usuario WHERE visible = 1 ORDER BY nombre, apellido")
     suspend fun consultarUsuarios(): List<UsuarioLocal>
 
-    @Query("SELECT * FROM estancia WHERE id = :id")
+    @Query("SELECT * FROM estancia WHERE id = :id AND visible = 1")
     suspend fun consultarEstancia(id: Int): EstanciaLocal?
 
-    @Query("SELECT * FROM sala WHERE estancia_id = :estanciaId ORDER BY nombre")
+    @Query("SELECT * FROM sala WHERE estancia_id = :estanciaId AND visible = 1 ORDER BY nombre")
     suspend fun consultarSalas(estanciaId: Int): List<SalaLocal>
 
     @Query("SELECT clave FROM permiso_local ORDER BY clave")
     suspend fun consultarPermisos(): List<String>
 
-    @Query("SELECT * FROM asistencia WHERE id = :id")
+    @Query("SELECT * FROM asistencia WHERE id = :id AND visible = 1")
     suspend fun consultarAsistencia(id: Int): AsistenciaLocal?
 
 
     @Query("""
         SELECT * FROM asistencia
-        WHERE usuario_id = :usuarioId
+        WHERE usuario_id = :usuarioId AND visible = 1
         ORDER BY inicio_programado
     """)
     suspend fun consultarAsistenciasUsuario(
@@ -62,7 +62,7 @@ interface DatosLocalesDao {
 
     @Query("""
         SELECT * FROM asistencia
-        WHERE estancia_id = :estanciaId
+        WHERE estancia_id = :estanciaId AND visible = 1
         ORDER BY inicio_programado
     """)
     suspend fun consultarAsistenciasEstancia(estanciaId: Int): List<AsistenciaLocal>
@@ -105,9 +105,47 @@ interface DatosLocalesDao {
 
     @Query("""
         SELECT * FROM bitacora
-        WHERE asistencia_id = :asistenciaId
+        WHERE asistencia_id = :asistenciaId AND visible = 1
     """)
     suspend fun consultarBitacora(
         asistenciaId: Int
     ): BitacoraLocal?
+
+
+    @Query("UPDATE estancia SET visible = 0")
+    suspend fun ocultarEstancias()
+
+    @Query("UPDATE sala SET visible = 0")
+    suspend fun ocultarSalas()
+
+    @Query("UPDATE usuario SET visible = 0")
+    suspend fun ocultarUsuarios()
+
+    @Query("UPDATE asistencia SET visible = 0")
+    suspend fun ocultarAsistencias()
+
+    @Query("UPDATE bitacora SET visible = 0")
+    suspend fun ocultarBitacoras()
+
+    @Upsert
+    suspend fun actualizarBitacoras(
+        bitacoras: List<BitacoraLocal>
+    )
+
+    @Query("""
+        SELECT * FROM bitacora
+        WHERE asistencia_id = :asistenciaId
+    """)
+    suspend fun consultarBitacoraGuardada(
+        asistenciaId: Int
+    ): BitacoraLocal?
+
+    @Query("""
+        DELETE FROM bitacora
+        WHERE asistencia_id = :asistenciaId
+        AND estado_sync = 'sincronizado'
+    """)
+    suspend fun retirarBitacoraConfirmada(
+        asistenciaId: Int
+    )
 }

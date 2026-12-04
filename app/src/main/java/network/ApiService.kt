@@ -22,6 +22,7 @@ import com.example.staffnest.model.PersonalApi
 import com.example.staffnest.model.ReportePersonalApi
 import com.example.staffnest.model.ResumenPresidenciaApi
 import com.example.staffnest.model.SalaApi
+import com.example.staffnest.model.SnapshotApi
 import com.example.staffnest.model.SolicitudAlta
 import com.example.staffnest.model.SolicitudApi
 import com.example.staffnest.model.SolicitudResolucion
@@ -62,6 +63,11 @@ interface ApiService {
     suspend fun obtenerSesion(
         @Header("Authorization") token: String
     ): Response<UsuarioSesion>
+
+    @GET("api/v1/movil/snapshot")
+    suspend fun obtenerSnapshot(
+        @Header("Authorization") token: String
+    ): Response<SnapshotApi>
 
     @DELETE("api/v1/sesiones/actual")
     suspend fun cerrarSesion(

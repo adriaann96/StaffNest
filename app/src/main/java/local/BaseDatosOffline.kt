@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
@@ -17,7 +19,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         MarcaProvisional::class,
         BitacoraLocal::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class BaseDatosOffline : RoomDatabase() {
@@ -27,6 +29,32 @@ abstract class BaseDatosOffline : RoomDatabase() {
     companion object {
 
         private val instancias = mutableMapOf<Int, BaseDatosOffline>()
+
+        private val migracion1a2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE marca_provisional ADD COLUMN latitud REAL"
+                )
+                db.execSQL(
+                    "ALTER TABLE marca_provisional ADD COLUMN longitud REAL"
+                )
+
+                val tablas = listOf(
+                    "estancia",
+                    "sala",
+                    "usuario",
+                    "asistencia",
+                    "bitacora"
+                )
+
+                for (tabla in tablas) {
+                    db.execSQL(
+                        "ALTER TABLE $tabla ADD COLUMN visible " +
+                                "INTEGER NOT NULL DEFAULT 1"
+                    )
+                }
+            }
+        }
 
         @Synchronized
         fun obtener(
@@ -50,6 +78,7 @@ abstract class BaseDatosOffline : RoomDatabase() {
                     .openHelperFactory(
                         SupportOpenHelperFactory(clave)
                     )
+                    .addMigrations(migracion1a2)
                     .build()
             }
         }
