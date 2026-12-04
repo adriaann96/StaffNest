@@ -14,9 +14,9 @@ import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
 import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.Empleado
-import com.example.staffnest.screens.login
 import com.example.staffnest.screens.Presidencia
 import com.example.staffnest.screens.Responsable
+import com.example.staffnest.screens.login
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds

@@ -36,7 +36,6 @@ import com.example.staffnest.network.rememberConsulta
 import com.example.staffnest.network.rememberDatosPersonal
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import kotlin.collections.map
 
 @Composable
 fun GestionAusencias() {

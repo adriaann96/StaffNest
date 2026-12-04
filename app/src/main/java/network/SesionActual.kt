@@ -1,11 +1,11 @@
 package com.example.staffnest.network
 
-import com.example.staffnest.model.TokenSesion
-import com.example.staffnest.model.UsuarioSesion
-import java.time.Instant
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.staffnest.model.TokenSesion
+import com.example.staffnest.model.UsuarioSesion
+import java.time.Instant
 
 object SesionActual {
 

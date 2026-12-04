@@ -1,7 +1,6 @@
 
 package com.example.staffnest.screens
 
-import android.R.attr.fontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
