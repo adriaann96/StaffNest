@@ -248,6 +248,12 @@ fun RegistroEmpleado() {
         when {
             datos.cargando -> CircularProgressIndicator()
 
+            datos.sinConexion -> {
+                RegistroOffline(
+                    reintentar = datos.reintentar
+                )
+            }
+
             datos.mensaje.isNotBlank() -> {
                 Text(datos.mensaje)
                 Button(onClick = datos.reintentar) {

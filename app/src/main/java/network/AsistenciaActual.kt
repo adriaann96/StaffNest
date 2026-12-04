@@ -15,13 +15,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.sin
 
 class DatosAsistencias(
     val asistencias: List<AsistenciaApi>?,
     val cargando: Boolean,
     val mensaje: String,
     val reintentar: () -> Unit,
-    val desdeCache: Boolean = false
+    val desdeCache: Boolean = false,
+    val sinConexion: Boolean = false
 )
 suspend fun consultarAsistencias(
     usuarioId: Int? = null
@@ -69,22 +71,26 @@ fun rememberDatosAsistencias(
     var mensaje by remember { mutableStateOf("") }
     var cargando by remember { mutableStateOf(true) }
     var intento by remember { mutableStateOf(0) }
+    var sinConexion by remember(usuario) { mutableStateOf(false) }
 
     LaunchedEffect(usuario, usuarioId, intento) {
         cargando = true
         mensaje = ""
         asistencias = null
+        sinConexion = false
 
         val resultado = consultarAsistencias(usuarioId)
 
         asistencias = resultado.datos
         mensaje = resultado.mensaje
+        sinConexion = resultado.sinConexion
         cargando = false
     }
 
     return DatosAsistencias(
         asistencias, cargando, mensaje,
-        reintentar = { intento++ }
+        reintentar = { intento++ },
+        sinConexion = sinConexion
     )
 }
 
