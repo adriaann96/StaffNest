@@ -1,9 +1,18 @@
 package com.example.staffnest.navigation
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -14,6 +23,7 @@ import com.example.staffnest.local.SincronizacionOffline
 import com.example.staffnest.model.Perfil
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
+import com.example.staffnest.network.restaurarSesion
 import com.example.staffnest.network.tieneConexion
 import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.Empleado
@@ -31,6 +41,36 @@ fun Navegacion() {
     val scope = rememberCoroutineScope()
     val contexto = LocalContext.current
     val usuario = SesionActual.usuario
+
+    var restaurando by remember { mutableStateOf(true) }
+
+    val entrar: (Perfil) -> Unit = { perfil ->
+        val destino = when (perfil) {
+            Perfil.PRESIDENCIA -> Ruta.Presidencia.ruta
+            Perfil.RESPONSABLE -> Ruta.Responsable.ruta
+            Perfil.ASISTENTE -> Ruta.Asistente.ruta
+            Perfil.EMPLEADO -> Ruta.Empleado.ruta
+        }
+
+        nav.navigate(destino) {
+            popUpTo(Ruta.Login.ruta) {
+                inclusive = true
+            }
+            launchSingleTop = true
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val perfil = restaurarSesion(contexto)
+
+            if (perfil != null) {
+                entrar(perfil)
+            }
+        } finally {
+            restaurando = false
+        }
+    }
 
     LaunchedEffect(usuario) {
         if (usuario != null) {
@@ -101,23 +141,16 @@ fun Navegacion() {
         startDestination = Ruta.Login.ruta
     ) {
         composable(Ruta.Login.ruta) {
-            login(
-                entrar = { perfil ->
-                    val destino = when (perfil) {
-                        Perfil.PRESIDENCIA -> Ruta.Presidencia.ruta
-                        Perfil.RESPONSABLE -> Ruta.Responsable.ruta
-                        Perfil.ASISTENTE -> Ruta.Asistente.ruta
-                        Perfil.EMPLEADO -> Ruta.Empleado.ruta
-                    }
-
-                    nav.navigate(destino) {
-                        popUpTo(Ruta.Login.ruta) {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
+            if (restaurando) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
-            )
+            } else {
+                login(entrar = entrar)
+            }
         }
 
         composable(Ruta.Presidencia.ruta) {

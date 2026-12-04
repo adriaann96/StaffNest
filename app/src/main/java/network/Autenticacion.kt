@@ -1,9 +1,15 @@
 package com.example.staffnest.network
 
+import android.content.Context
+import com.example.staffnest.local.BaseDatosOffline
+import com.example.staffnest.local.SesionLocal
 import com.example.staffnest.model.InicioSesion
 import com.example.staffnest.model.Perfil
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.time.Instant
 
 class ResultadoLogin(
     val perfil: Perfil? = null,
@@ -113,8 +119,7 @@ suspend fun autenticar(
 
             autorizacion?.let {
                 try {
-                    val respuesta =
-                        RetrofitClient.api.cerrarSesion(it)
+                    val respuesta = RetrofitClient.api.cerrarSesion(it)
 
                     respuesta.errorBody()?.close()
 
@@ -144,5 +149,101 @@ suspend fun cerrarSesionActual(): Boolean {
         throw e
     } catch (_: Exception) {
         false
+    }
+}
+
+suspend fun restaurarSesion(
+    contexto: Context
+): Perfil? {
+
+    return try {
+        val datos = withContext(Dispatchers.IO) {
+            SesionLocal.consultar(contexto)
+        } ?: return null
+
+        if (!SesionActual.vigente(datos.token)) {
+            SesionActual.limpiar()
+            return null
+        }
+
+        var usuario = datos.usuario
+        var validada = false
+
+        if (tieneConexion(contexto)) {
+            try {
+                val respuesta = RetrofitClient.api.obtenerSesion(
+                    "Bearer ${datos.token.access_token}"
+                )
+
+                respuesta.errorBody()?.close()
+
+                val actual = respuesta.body()
+
+                if (!respuesta.isSuccessful ||
+                    actual == null ||
+                    actual.id != usuario.id
+                ) {
+                    SesionActual.limpiar()
+                    return null
+                }
+
+                usuario = actual
+                validada = true
+
+            } catch (_: IOException) {
+                // Validar mediante el contexto local.
+            }
+        }
+
+        if (!validada) {
+            val contextoValido = withContext(Dispatchers.IO) {
+
+                val base = BaseDatosOffline.obtener(
+                    contexto, usuario.id
+                )
+
+                val dao = base.datosDao()
+                val sesion = dao.consultarContexto()
+                val perfil = dao.consultarUsuario(usuario.id)
+
+                sesion != null &&
+                        sesion.usuarioId == usuario.id &&
+                        Instant.parse(sesion.sesionExpiraEn)
+                            .isAfter(Instant.now()) &&
+                        perfil != null &&
+                        perfil.rol == usuario.rol &&
+                        perfil.estatus == "activo"
+            }
+
+            if (!contextoValido) {
+                SesionActual.limpiar()
+                return null
+            }
+        }
+
+        val perfil = when (usuario.rol) {
+            "presidente" -> Perfil.PRESIDENCIA
+            "responsable" -> Perfil.RESPONSABLE
+            "asistente" -> Perfil.ASISTENTE
+            "empleado" -> Perfil.EMPLEADO
+            else -> null
+        }
+
+        if (perfil == null ||
+            !SesionActual.vigente(datos.token)
+        ) {
+            SesionActual.limpiar()
+            return null
+        }
+
+        SesionActual.guardar(datos.token, usuario)
+
+        perfil
+
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        SesionActual.limpiar()
+        null
     }
 }
