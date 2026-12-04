@@ -1,6 +1,7 @@
 package com.example.staffnest.local
 
 import android.content.Context
+import android.util.Log
 import androidx.room.withTransaction
 import com.example.staffnest.network.ResultadoPeticion
 import com.example.staffnest.network.RetrofitClient
@@ -135,7 +136,13 @@ object ContextoOffline {
 
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(
+                "StaffNestOffline",
+                "Error al guardar el contexto offline",
+                e
+            )
+
             ResultadoPeticion(
                 mensaje = "No fue posible guardar los datos offline."
             )

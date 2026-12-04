@@ -12,11 +12,11 @@ data class EstanciaLocal(
     @PrimaryKey val id: Int,
     val nombre: String,
     val calle: String?,
-    @SerializedName("numeroExterior")
+    @SerializedName("numero_exterior")
     @ColumnInfo(name = "numero_exterior")
     val numeroExterior: String?,
     val colonia: String?,
-    @SerializedName("codigoPostal")
+    @SerializedName("codigo_postal")
     @ColumnInfo(name = "codigo_postal")
     val codigoPostal: String?,
     val ciudad: String?,
@@ -42,11 +42,11 @@ data class EstanciaLocal(
 )
 data class SalaLocal(
     @PrimaryKey val id: Int,
-    @SerializedName("estanciaId")
+    @SerializedName("estancia_id")
     @ColumnInfo(name = "estancia_id")
     val estanciaId: Int,
     val nombre: String,
-    @SerializedName("minPersonalRequerido")
+    @SerializedName("min_personal_requerido")
     @ColumnInfo(name = "min_personal_requerido")
     val minPersonalRequerido: Int,
     @ColumnInfo(defaultValue = "1")
@@ -79,13 +79,13 @@ data class UsuarioLocal(
     val correo: String?,
     val rol: String,
     val estatus: String,
-    @SerializedName("tipoPersonalNombre")
+    @SerializedName("tipo_personal_nombre")
     @ColumnInfo(name = "tipo_personal_nombre")
     val tipoPersonalNombre: String?,
-    @SerializedName("estanciaId")
+    @SerializedName("estancia_id")
     @ColumnInfo(name = "estancia_id")
     val estanciaId: Int?,
-    @SerializedName("salaId")
+    @SerializedName("sala_id")
     @ColumnInfo(name = "sala_id")
     val salaId: Int?,
     @ColumnInfo(defaultValue = "1")
@@ -105,13 +105,13 @@ data class UsuarioLocal(
 )
 data class ContextoLocal(
     @PrimaryKey val id: Int = 1,
-    @SerializedName("usuarioId")
+    @SerializedName("usuario_id")
     @ColumnInfo(name = "usuario_id")
     val usuarioId: Int,
-    @SerializedName("sesionExpiraEn")
+    @SerializedName("sesion_expira_en")
     @ColumnInfo(name = "sesion_expira_en")
     val sesionExpiraEn: String,
-    @SerializedName("ultimaActualizacionEn")
+    @SerializedName("ultima_actualizacion_en")
     @ColumnInfo(name = "ultima_actualizacion_en")
     val ultimaActualizacionEn: String?
 )
@@ -148,24 +148,24 @@ data class PermisoLocal(
 )
 data class AsistenciaLocal(
     @PrimaryKey val id: Int,
-    @SerializedName("usuarioId")
+    @SerializedName("usuario_id")
     @ColumnInfo(name = "usuario_id")
     val usuarioId: Int,
-    @SerializedName("estanciaId")
+    @SerializedName("estancia_id")
     @ColumnInfo(name = "estancia_id")
     val estanciaId: Int,
-    @SerializedName("nombreTurno")
+    @SerializedName("nombre_turno")
     @ColumnInfo(name = "nombre_turno")
     val nombreTurno: String,
-    @SerializedName("inicioProgramado")
+    @SerializedName("inicio_programado")
     @ColumnInfo(name = "inicio_programado")
     val inicioProgramado: String,
-    @SerializedName("finProgramado")
+    @SerializedName("fin_programado")
     @ColumnInfo(name = "fin_programado")
     val finProgramado: String,
     val entrada: String?,
     val salida: String?,
-    @SerializedName("estatusEntrada")
+    @SerializedName("estatus_entrada")
     @ColumnInfo(name = "estatus_entrada")
     val estatusEntrada: String?,
     @ColumnInfo(defaultValue = "1")
@@ -194,23 +194,23 @@ data class AsistenciaLocal(
 data class MarcaProvisional(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    @SerializedName("asistenciaId")
+    @SerializedName("asistencia_id")
     @ColumnInfo(name = "asistencia_id")
     val asistenciaId: Int,
-    @SerializedName("registradoPorId")
+    @SerializedName("registrado_por_id")
     @ColumnInfo(name = "registrado_por_id")
     val registradoPorId: Int,
     val tipo: String,
-    @SerializedName("ocurridoEn")
+    @SerializedName("ocurrido_en")
     @ColumnInfo(name = "ocurrido_en")
     val ocurridoEn: String,
-    @SerializedName("estadoSync")
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    @SerializedName("estado_sync")
     @ColumnInfo(
         name = "estado_sync",
         defaultValue = "'pendiente'"
     )
-    val latitud: Double? = null,
-    val longitud: Double? = null,
     val estadoSync: String = "pendiente"
 )
 
@@ -235,24 +235,24 @@ data class MarcaProvisional(
 )
 data class BitacoraLocal(
     @PrimaryKey val id: String,
-    @SerializedName("asistenciaId")
+    @SerializedName("asistencia_id")
     @ColumnInfo(name = "asistencia_id")
     val asistenciaId: Int,
-    @SerializedName("creadoPorId")
+    @SerializedName("creado_por_id")
     @ColumnInfo(name = "creado_por_id")
     val creadoPorId: Int,
     val titulo: String,
     val contenido: String,
-    @SerializedName("creadoEn")
+    @SerializedName("creado_en")
     @ColumnInfo(name = "creado_en")
     val creadoEn: String,
-    @SerializedName("estadoSync")
+    @SerializedName("estado_sync")
     @ColumnInfo(
         name = "estado_sync",
         defaultValue = "'pendiente'"
     )
     val estadoSync: String = "pendiente",
-    @SerializedName("motivoRechazo")
+    @SerializedName("motivo_rechazo")
     @ColumnInfo(name = "motivo_rechazo")
     val motivoRechazo: String?,
     @ColumnInfo(defaultValue = "1")
