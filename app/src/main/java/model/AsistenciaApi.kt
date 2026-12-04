@@ -69,6 +69,13 @@ class DatosMarca(
     val longitud: Double
 )
 
+data class DatosMarcaOffline(
+    @SerializedName("ocurrido_en")
+    val ocurridoEn: String,
+    val latitud: Double,
+    val longitud: Double
+)
+
 class CodigoVigente(
     val codigo: String,
     @SerializedName("valido_desde")

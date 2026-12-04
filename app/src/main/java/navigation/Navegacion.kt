@@ -10,9 +10,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.staffnest.local.ContextoOffline
+import com.example.staffnest.local.SincronizacionOffline
 import com.example.staffnest.model.Perfil
 import com.example.staffnest.network.SesionActual
 import com.example.staffnest.network.cerrarSesionActual
+import com.example.staffnest.network.tieneConexion
 import com.example.staffnest.screens.Asistente
 import com.example.staffnest.screens.Empleado
 import com.example.staffnest.screens.Presidencia
@@ -20,6 +22,7 @@ import com.example.staffnest.screens.Responsable
 import com.example.staffnest.screens.login
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -39,14 +42,42 @@ fun Navegacion() {
 
     LaunchedEffect(usuario?.id) {
         if (usuario != null) {
-            val resultado = ContextoOffline.descargar(contexto)
+            var actualizar = true
+            var ultimoIntento: Instant? = null
 
-            if (SesionActual.usuario?.id == usuario.id) {
-                Toast.makeText(
-                    contexto,
-                    resultado.mensaje,
-                    Toast.LENGTH_SHORT
-                ).show()
+            while (SesionActual.usuario?.id == usuario.id &&
+                SesionActual.obtenerToken() != null
+            ) {
+                if (tieneConexion(contexto)) {
+                    val ahora = Instant.now()
+
+                    val correspondeActualizar =
+                        ultimoIntento?.let {
+                            !ahora.isBefore(it.plusSeconds(600))
+                        } ?: true
+
+                    if (actualizar || correspondeActualizar) {
+                        val resultado = SincronizacionOffline.ejecutar(contexto)
+
+                        ultimoIntento = Instant.now()
+                        actualizar = !resultado.exito
+
+                        if (SesionActual.usuario?.id == usuario.id &&
+                            resultado.mensaje.isNotBlank() &&
+                            !resultado.sinConexion
+                        ) {
+                            Toast.makeText(
+                                contexto,
+                                resultado.mensaje,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                } else {
+                    actualizar = true
+                }
+
+                delay(15.seconds)
             }
         }
     }

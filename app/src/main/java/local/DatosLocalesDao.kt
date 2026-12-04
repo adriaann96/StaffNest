@@ -148,4 +148,19 @@ interface DatosLocalesDao {
     suspend fun retirarBitacoraConfirmada(
         asistenciaId: Int
     )
+
+
+    @Query("""
+        UPDATE asistencia
+        SET entrada = :entrada,
+            salida = :salida,
+            estatus_entrada = :estatusEntrada
+        WHERE id = :id
+    """)
+    suspend fun actualizarMarcasConfirmadas(
+        id: Int,
+        entrada: String?,
+        salida: String?,
+        estatusEntrada: String?
+    ): Int
 }

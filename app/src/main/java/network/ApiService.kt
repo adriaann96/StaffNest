@@ -9,6 +9,7 @@ import com.example.staffnest.model.CodigoVigente
 import com.example.staffnest.model.ConjuntoDiarioAlta
 import com.example.staffnest.model.ConjuntoDiarioApi
 import com.example.staffnest.model.DatosMarca
+import com.example.staffnest.model.DatosMarcaOffline
 import com.example.staffnest.model.EstadisticasAsistenciaApi
 import com.example.staffnest.model.EstadisticasPersonalApi
 import com.example.staffnest.model.EstanciaApi
@@ -200,6 +201,20 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("asistencia_id") asistenciaId: Int,
         @Body datos: DatosMarca
+    ): Response<AsistenciaApi>
+
+    @POST("api/v1/asistencias/{asistencia_id}/entrada")
+    suspend fun sincronizarEntrada(
+        @Header("Authorization") token: String,
+        @Path("asistencia_id") asistenciaId: Int,
+        @Body datos: DatosMarcaOffline
+    ): Response<AsistenciaApi>
+
+    @POST("api/v1/asistencias/{asistencia_id}/salida")
+    suspend fun sincronizarSalida(
+        @Header("Authorization") token: String,
+        @Path("asistencia_id") asistenciaId: Int,
+        @Body datos: DatosMarcaOffline
     ): Response<AsistenciaApi>
 
     @GET("api/v1/catalogos/tipos-incidente")
