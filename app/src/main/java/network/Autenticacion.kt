@@ -212,7 +212,7 @@ suspend fun restaurarSesion(
                             .isAfter(Instant.now()) &&
                         perfil != null &&
                         perfil.rol == usuario.rol &&
-                        perfil.estatus == "activo"
+                        perfil.estatus in setOf("activo", "en_permiso")
             }
 
             if (!contextoValido) {

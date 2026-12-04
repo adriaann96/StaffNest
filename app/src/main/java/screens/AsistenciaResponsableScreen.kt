@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +39,9 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun AsistenciaResponsable(
-    regresar: () -> Unit
+    regresar: () -> Unit,
+    puedeVerCodigo: Boolean = true,
+    puedeRegistrarGrupo: Boolean = true
 ) {
     val estanciaId = SesionActual.usuario?.estancia_id ?: return
     val datos = rememberDatosEstancia(false)
@@ -100,80 +103,91 @@ fun AsistenciaResponsable(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primary.copy(
-                    alpha = 0.10f
+        if (puedeVerCodigo) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primary.copy(
+                        alpha = 0.10f
+                    )
                 )
-            )
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    "Código de asistencia",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        "Código de asistencia",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                Spacer(modifier = Modifier.height(15.dp))
+                    Spacer(modifier = Modifier.height(15.dp))
 
-                Text(
-                    codigo?.codigo ?: "Sin código activo",
-                    fontSize = if (codigo == null) 18.sp else 38.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                    Text(
+                        codigo?.codigo ?: "Sin código activo",
+                        fontSize = if (codigo == null) 18.sp else 38.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
 
-                if (codigo != null) {
-                    Text("Expira en $tiempo segundos")
-                }
+                    if (codigo != null) {
+                        Text("Expira en $tiempo segundos")
+                    }
 
-                Spacer(modifier = Modifier.height(15.dp))
+                    Spacer(modifier = Modifier.height(15.dp))
 
-                Button(
-                    enabled = !cargando,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        cargando = true
-                        mensaje = ""
+                    Button(
+                        enabled = !cargando,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            cargando = true
+                            mensaje = ""
 
-                        scope.launch {
-                            try {
-                                val resultado = peticion { token ->
-                                    RetrofitClient.api.obtenerCodigoAsistencia(
-                                        token, estanciaId
-                                    )
+                            scope.launch {
+                                try {
+                                    val resultado = peticion { token ->
+                                        RetrofitClient.api.obtenerCodigoAsistencia(
+                                            token, estanciaId
+                                        )
+                                    }
+
+                                    if (resultado.exito && resultado.datos != null) {
+                                        codigo = resultado.datos
+                                    } else {
+                                        codigo = null
+                                        mensaje = resultado.mensaje
+                                    }
+                                } finally {
+                                    cargando = false
                                 }
-
-                                if (resultado.exito && resultado.datos != null) {
-                                    codigo = resultado.datos
-                                } else {
-                                    codigo = null
-                                    mensaje = resultado.mensaje
-                                }
-                            } finally {
-                                cargando = false
                             }
                         }
+                    ) {
+                        Text(
+                            if (cargando) "Consultando..."
+                            else "Consultar código"
+                        )
                     }
-                ) {
-                    Text(
-                        if (cargando) "Consultando..."
-                        else "Consultar código"
-                    )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                "El código es válido para registrar entrada y salida. " +
+                        "Se actualiza cada tres minutos."
+            )
+
+            if (mensaje.isNotBlank()) {
+                Text(mensaje, color = MaterialTheme.colorScheme.error)
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        if (puedeRegistrarGrupo) {
+            Spacer(modifier = Modifier.height(20.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(20.dp))
 
-        Text(
-            "El código es válido para registrar entrada y salida. " +
-                    "Se actualiza cada tres minutos."
-        )
-
-        if (mensaje.isNotBlank()) {
-            Text(mensaje, color = MaterialTheme.colorScheme.error)
+            AsistenciaGrupal()
         }
+
     }
 }

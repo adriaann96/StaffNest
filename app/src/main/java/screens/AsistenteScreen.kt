@@ -102,7 +102,12 @@ fun Asistente(
     val gestionarPersonal = "personal.ver" in claves
     val gestionarHorarios = "turno_template.ver" in claves
     val gestionarIncidencias = "incidente.ver" in claves || "solicitud.ver" in claves
-    val registrarAsistencia = "codigo_asistencia.ver" in claves
+
+    val verCodigo = "codigo_asistencia.ver" in claves
+
+    val registrarGrupo = "asistencia.ver" in claves && "asistencia.registrar" in claves
+
+    val registrarAsistencia = verCodigo || registrarGrupo
 
     Scaffold(
         topBar = {
@@ -242,7 +247,9 @@ fun Asistente(
                     AsistenciaResponsable(
                         regresar = {
                             nav.popBackStack()
-                        }
+                        },
+                        puedeVerCodigo = verCodigo,
+                        puedeRegistrarGrupo = registrarGrupo
                     )
                 } else {
                     PantallaVacia("Acceso no autorizado.")

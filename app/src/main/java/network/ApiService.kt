@@ -217,6 +217,13 @@ interface ApiService {
         @Body datos: DatosMarcaOffline
     ): Response<AsistenciaApi>
 
+    @PATCH("api/v1/asistencias/{asistencia_id}")
+    suspend fun registrarMarcaManual(
+        @Header("Authorization") token: String,
+        @Path("asistencia_id") asistenciaId: Int,
+        @Body datos: Map<String, String>
+    ): Response<AsistenciaApi>
+
     @GET("api/v1/catalogos/tipos-incidente")
     suspend fun obtenerTiposIncidente(
         @Header("Authorization") token: String
